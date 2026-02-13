@@ -125,10 +125,25 @@ export default function Posts() {
                 {/* Main Text Editor */}
                 <div className="flex-1 border-r flex flex-col p-6 gap-6 overflow-y-auto">
                   <div className="space-y-2">
+                    <label className="text-sm font-medium text-muted-foreground uppercase tracking-wider">Idea Instructions</label>
+                    <Textarea 
+                      className="min-h-[80px] text-sm p-3 border-muted focus-visible:ring-1 resize-none bg-muted/20 shadow-inner"
+                      value={selectedPost.instructions || ""} 
+                      placeholder="Context for the AI to generate this post..."
+                      onChange={(e) => {
+                         setPosts(posts.map(p => p.id === selectedPostId ? { ...p, instructions: e.target.value } : p));
+                      }}
+                    />
+                  </div>
+
+                  <div className="space-y-2">
                     <label className="text-sm font-medium text-muted-foreground uppercase tracking-wider">Caption</label>
                     <Textarea 
                       className="min-h-[300px] text-base leading-relaxed p-4 border-muted focus-visible:ring-1 resize-none bg-background/50 shadow-inner"
-                      defaultValue={selectedPost.caption} 
+                      value={selectedPost.caption}
+                      onChange={(e) => {
+                         setPosts(posts.map(p => p.id === selectedPostId ? { ...p, caption: e.target.value } : p));
+                      }}
                     />
                     <div className="flex justify-end text-xs text-muted-foreground">
                       {selectedPost.caption.length} chars
