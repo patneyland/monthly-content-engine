@@ -139,7 +139,7 @@ export default function Posts() {
                   <div className="space-y-2">
                     <label className="text-sm font-medium text-muted-foreground uppercase tracking-wider">Caption</label>
                     <Textarea 
-                      className="min-h-[300px] text-base leading-relaxed p-4 border-muted focus-visible:ring-1 resize-none bg-background/50 shadow-inner"
+                      className="min-h-[500px] text-base leading-relaxed p-4 border-muted focus-visible:ring-1 resize-none bg-background/50 shadow-inner"
                       value={selectedPost.caption}
                       onChange={(e) => {
                          setPosts(posts.map(p => p.id === selectedPostId ? { ...p, caption: e.target.value } : p));
