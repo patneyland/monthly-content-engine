@@ -1,0 +1,228 @@
+# Replit Prompt — Single-Client “Monthly Content Engine” (Transcript → Ideas → Posts → Edit → Send to Loomly)
+
+## Build Goal
+Create a simple web app for ONE client (single brand) that:
+1) uploads a monthly call transcript + lets the user add notes,
+2) extracts a list of post ideas,
+3) generates a LinkedIn post draft for each idea,
+4) lets the user edit each post,
+5) sends the final version to Loomly (create as Draft) with one button.
+
+Also include a “Brand Voice” tab where the user defines mission, tone, do/don’t rules, and provides example posts that the AI must emulate.
+
+Keep it lean, visual, and fast. No complex auth.
+
+---
+
+## Tech Stack (implement this)
+- Fullstack: Next.js (App Router) + TypeScript
+- UI: Tailwind CSS (clean, minimal)
+- DB: SQLite (local file) using Prisma
+- LLM: OpenAI (default). Use streaming optional but not required.
+- Loomly integration:
+  - Preferred: direct Loomly API client module if credentials/endpoints are provided
+  - Fallback: Zapier Catch Hook (POST JSON payload to a webhook URL) which then creates Loomly drafts
+
+---
+
+## Core Pages / Tabs (top nav)
+1) **Ingest**
+2) **Ideas**
+3) **Posts**
+4) **Brand Voice**
+5) **Settings**
+
+---
+
+## User Flow (exact)
+### 1) Ingest Tab
+UI:
+- File uploader (accept .txt, .md, .pdf OPTIONAL — but start with .txt only to avoid PDF parsing complexity)
+- Textarea: “Notes from call”
+- Button: **Extract Ideas**
+
+Behavior:
+- Save transcript text + notes to DB as a new “Monthly Intake”.
+- Call LLM to extract 8–12 post ideas (short titles + 1–2 sentence descriptions).
+- Store ideas in DB and redirect to Ideas tab.
+
+### 2) Ideas Tab
+UI:
+- Display extracted ideas as editable cards or a simple table:
+  - Title
+  - Description
+  - Checkbox “Include”
+- Buttons:
+  - **Add Idea**
+  - **Generate Posts for Selected Ideas**
+
+Behavior:
+- For each selected idea, call LLM to generate a LinkedIn post draft using Brand Voice rules.
+- Create “PostDraft” records in DB.
+- Redirect to Posts tab.
+
+### 3) Posts Tab
+UI:
+- Left panel: list of post drafts (Idea Title + status)
+- Main editor: editable fields for selected post:
+  - Post Title (optional)
+  - Caption editor (textarea)
+  - Hashtags editor
+  - Artwork heading / on-image text
+  - Designer notes (bullets)
+- Buttons:
+  - **Regenerate** (calls LLM again for this idea)
+  - **Save**
+  - **Send to Loomly** (creates Loomly Draft)
+- Status badges:
+  - DRAFT
+  - EDITED
+  - SENT
+
+Behavior:
+- Send to Loomly should:
+  - Validate caption not empty
+  - Attempt Loomly draft creation (or webhook fallback)
+  - Store returned Loomly post id/url if available
+  - Set status = SENT and show success message
+
+### 4) Brand Voice Tab (must exist)
+UI fields:
+- Mission statement (textarea)
+- Audience (textarea)
+- Tone sliders or checkboxes (e.g., “Professional”, “Dry humor”, “Direct”, “Friendly”, “No jargon”)
+- Do rules (bullets)
+- Don’t rules (bullets)
+- Banned words/phrases (comma list)
+- Preferred CTA style (textarea)
+- Hashtag rules (e.g., max 8, industry-specific)
+- Example posts (at least 3):
+  - Example 1 (textarea)
+  - Example 2 (textarea)
+  - Example 3 (textarea)
+- Button: **Save Brand Voice**
+
+Behavior:
+- Store as one BrandVoice record.
+- This is injected into every LLM call (idea extraction + post generation).
+
+### 5) Settings Tab
+UI fields:
+- LLM API key (optional if using env vars only; ok to keep keys in env vars and just show “connected”)
+- Loomly integration mode:
+  - Radio: “Zapier Webhook” or “Direct API”
+- If Zapier Webhook:
+  - Input: ZAPIER_WEBHOOK_URL
+- If Direct API:
+  - Inputs: LOOMLY_BASE_URL, LOOMLY_TOKEN (or other needed fields)
+- Button: **Save Settings**
+- Test buttons:
+  - **Test LLM**
+  - **Test Loomly/Webhook**
+
+---
+
+## Database Schema (Prisma + SQLite)
+Models:
+- BrandVoice (singleton)
+  - id, mission, audience, toneJson, doRulesJson, dontRulesJson, bannedPhrasesJson, ctaStyle, hashtagRules, examplePostsJson, updatedAt
+- MonthlyIntake
+  - id, createdAt, transcriptText, notes
+- Idea
+  - id, monthlyIntakeId, title, description, included (bool), createdAt
+- PostDraft
+  - id, ideaId, status (DRAFT|EDITED|SENT), caption, hashtagsJson, artworkHeading, designerNotesJson, loomlyPostId, loomlyUrl, updatedAt
+- IntegrationSettings (singleton)
+  - id, mode (ZAPIER|DIRECT), zapierWebhookUrl, loomlyConfigJson, updatedAt
+
+---
+
+## LLM Prompting (IMPORTANT)
+
+### A) Extract Ideas Prompt
+Input: transcriptText + notes + BrandVoice
+Output: JSON array of ideas:
+[
+  { "title": "...", "description": "..." }
+]
+Rules:
+- 8–12 ideas
+- Mix formats: contrarian take, short story, list post, tip post, behind-the-scenes, myth-busting
+- Must be relevant to the transcript + notes
+
+### B) Generate Post Prompt
+Input: idea title/description + BrandVoice
+Output: JSON:
+{
+  "caption": "...",
+  "hashtags": ["..."],
+  "artworkHeading": "...",
+  "designerNotes": ["...", "...", "..."]
+}
+Rules:
+- LinkedIn-native formatting (short paras, whitespace)
+- No “As an AI”
+- Avoid jargon
+- Keep within ~900–1,400 characters unless user specifies otherwise
+- Hashtags max 8
+- End with a light CTA question where appropriate
+- Style must be consistent with the example posts (mimic cadence + tone)
+
+### C) Regenerate Post
+Same as generate, but include current draft and ask for “improve clarity, reduce AI-ness, keep brand voice”.
+
+---
+
+## Loomly Sending (Implementation Requirement)
+Implement a function:
+sendToLoomly(postDraft) -> result
+
+Behavior:
+- If Integration mode = ZAPIER:
+  - POST JSON to zapierWebhookUrl:
+    {
+      "caption": "...",
+      "hashtags": [...],
+      "artworkHeading": "...",
+      "designerNotes": [...],
+      "source": "Monthly Content Engine",
+      "ideaTitle": "...",
+      "month": "...optional..."
+    }
+  - Assume Zapier creates Loomly draft.
+  - Mark SENT.
+
+- If Integration mode = DIRECT:
+  - Call LoomlyClient.createDraftPost(...)
+  - Store returned id/url
+  - Mark SENT
+
+If any error:
+- Show readable error
+- Do NOT mark as sent
+
+---
+
+## Seed Data
+On first run, create default BrandVoice with placeholders and 3 example posts.
+Create a sample intake + 3 ideas so the UI isn’t empty.
+
+---
+
+## Non-Functional Requirements
+- Clean, modern, minimal UI
+- Avoid overengineering
+- No authentication required (optional “admin password” in env is fine but not required)
+- Robust error handling + status toasts
+- Must run fully in Replit
+
+---
+
+## Deliverable Definition
+App is “done” when:
+- I can upload/paste a transcript and notes
+- I can extract 8–12 ideas
+- I can generate a post for each selected idea
+- I can edit posts
+- I can click “Send to Loomly” and it successfully hits Zapier webhook (end-to-end)
+- Brand Voice tab influences output noticeably
