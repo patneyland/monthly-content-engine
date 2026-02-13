@@ -49,7 +49,7 @@ export default function Posts() {
       <div className="h-[calc(100vh-8rem)] flex flex-col md:flex-row gap-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
         
         {/* Left Panel: Post List */}
-        <div className="w-full md:w-80 flex flex-col gap-4 shrink-0">
+        <div className="w-full md:w-64 flex flex-col gap-4 shrink-0">
           <div className="flex items-center justify-between px-1">
             <h2 className="font-semibold text-lg">Drafts</h2>
             <Badge variant="outline" className="text-xs font-normal">
@@ -71,17 +71,17 @@ export default function Posts() {
                   )}
                 >
                   <div className="flex justify-between items-start gap-2">
-                    <h3 className="font-medium text-sm line-clamp-2 leading-tight">
+                    <h3 className="font-medium text-sm line-clamp-1 leading-tight">
                       {post.title}
                     </h3>
                     {post.status === 'SENT' ? (
-                      <CheckCircle2 className="size-4 text-green-500 shrink-0" />
+                      <CheckCircle2 className="size-3.5 text-green-500 shrink-0" />
                     ) : (
-                      <Clock className="size-4 text-muted-foreground shrink-0" />
+                      <Clock className="size-3.5 text-muted-foreground shrink-0" />
                     )}
                   </div>
                   
-                  <p className="text-xs text-muted-foreground line-clamp-2">
+                  <p className="text-[10px] text-muted-foreground line-clamp-2">
                     {post.caption}
                   </p>
                   
@@ -168,7 +168,7 @@ export default function Posts() {
                 </div>
 
                 {/* Sidebar: Artwork & Metadata */}
-                <div className="w-80 bg-muted/5 p-6 space-y-6 overflow-y-auto shrink-0">
+                <div className="w-72 bg-muted/5 p-6 space-y-6 overflow-y-auto shrink-0">
                   <div className="space-y-3">
                     <label className="text-sm font-medium text-muted-foreground uppercase tracking-wider flex items-center gap-2">
                       <ImageIcon className="size-3" /> Artwork Direction
