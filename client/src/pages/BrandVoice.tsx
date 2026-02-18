@@ -26,6 +26,10 @@ export default function BrandVoice() {
     setVoice({ ...voice, tone: voice.tone.filter(t => t !== toneToRemove) });
   };
 
+  const removeStyle = (styleToRemove: string) => {
+    setVoice({ ...voice, postStyles: voice.postStyles.filter(s => s !== styleToRemove) });
+  };
+
   return (
     <Layout>
       <div className="max-w-4xl mx-auto space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500 pb-10">
@@ -83,6 +87,23 @@ export default function BrandVoice() {
                     ))}
                     <Button variant="outline" size="sm" className="h-7 text-xs border-dashed">
                       <Plus className="size-3 mr-1" /> Add Tone
+                    </Button>
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <Label>Post Styles</Label>
+                  <div className="flex flex-wrap gap-2 mb-2">
+                    {voice.postStyles.map(s => (
+                      <Badge key={s} variant="outline" className="px-3 py-1 text-sm font-normal">
+                        {s}
+                        <button onClick={() => removeStyle(s)} className="ml-2 hover:text-destructive">
+                          <X className="size-3" />
+                        </button>
+                      </Badge>
+                    ))}
+                    <Button variant="outline" size="sm" className="h-7 text-xs border-dashed">
+                      <Plus className="size-3 mr-1" /> Add Style
                     </Button>
                   </div>
                 </div>

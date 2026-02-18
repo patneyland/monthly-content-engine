@@ -16,11 +16,19 @@ import {
   CheckCircle2, 
   Clock,
   MoreVertical,
-  Plus
+  Plus,
+  Type
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { mockPosts } from "@/lib/mockData";
+import { mockPosts, initialBrandVoice } from "@/lib/mockData";
 import { cn } from "@/lib/utils";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 export default function Posts() {
   const [posts, setPosts] = useState(mockPosts);
@@ -169,6 +177,29 @@ export default function Posts() {
 
                 {/* Sidebar: Artwork & Metadata */}
                 <div className="w-72 bg-muted/5 p-6 space-y-6 overflow-y-auto shrink-0">
+                  <div className="space-y-3">
+                    <label className="text-sm font-medium text-muted-foreground uppercase tracking-wider flex items-center gap-2">
+                      <Type className="size-3" /> Post Style
+                    </label>
+                    <Select 
+                      value={selectedPost.style} 
+                      onValueChange={(val) => {
+                         setPosts(posts.map(p => p.id === selectedPostId ? { ...p, style: val } : p));
+                      }}
+                    >
+                      <SelectTrigger className="w-full bg-card">
+                        <SelectValue placeholder="Select style" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {initialBrandVoice.postStyles.map((style) => (
+                          <SelectItem key={style} value={style}>
+                            {style}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+
                   <div className="space-y-3">
                     <label className="text-sm font-medium text-muted-foreground uppercase tracking-wider flex items-center gap-2">
                       <ImageIcon className="size-3" /> Artwork Direction

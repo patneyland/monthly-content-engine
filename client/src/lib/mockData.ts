@@ -3,6 +3,7 @@ export interface BrandVoice {
   mission: string;
   audience: string;
   tone: string[];
+  postStyles: string[]; // New field for post styles
   doRules: string[];
   dontRules: string[];
   bannedPhrases: string[];
@@ -23,6 +24,7 @@ export interface PostDraft {
   id: string;
   ideaId: string;
   status: 'DRAFT' | 'EDITED' | 'SENT';
+  style: string; // New field for post style
   title: string;
   caption: string;
   instructions: string; // New field for editable idea instructions
@@ -45,6 +47,7 @@ export const initialBrandVoice: BrandVoice = {
   mission: "To empower solo founders to build sustainable businesses without burnout.",
   audience: "Early-stage SaaS founders, indie hackers, and creative entrepreneurs.",
   tone: ["Professional", "Direct", "Empathetic"],
+  postStyles: ["Sales Post", "Educational Post", "Holiday Post", "Storytelling", "Contrarian Take"],
   doRules: ["Use short paragraphs", "Focus on actionable advice", "Share personal failures"],
   dontRules: ["No corporate jargon", "Don't use 'delve' or 'landscape'", "No clickbait"],
   bannedPhrases: ["Game-changer", "Revolutionary", "Synergy", "Thought leader"],
@@ -92,6 +95,7 @@ export const mockPosts: PostDraft[] = [
     id: "p1",
     ideaId: "1",
     status: "DRAFT",
+    style: "Contrarian Take",
     title: "The Myth of Overnight Success",
     caption: "They say it takes 10 years to become an overnight success.\n\nI used to roll my eyes at this cliché. Then I lived it.\n\nWhen we launched our flagship product last month, the numbers looked like a rocket ship. But the chart doesn't show the 4 failed pivots, the 3 years of zero revenue, and the countless late nights debugging code.\n\nSuccess isn't a straight line. It's a messy squiggle.\n\nWhat's one 'failure' that actually set you up for a later win?",
     instructions: "Contrarian take on how 'overnight' successes usually take 10 years.",
@@ -104,6 +108,7 @@ export const mockPosts: PostDraft[] = [
     id: "p2",
     ideaId: "2",
     status: "EDITED",
+    style: "Storytelling",
     title: "Why I Fired My Best Client",
     caption: "It was the hardest decision of my career.\n\nClient X represented 40% of our revenue. But they took up 80% of our mental energy.\n\nThe constant scope creep. The late night calls. The disrespect to my team.\n\nSo I fired them.\n\nIt was terrifying. But the next month, something amazing happened. We had space to breathe. Morale skyrocketed. And we closed 3 new clients who actually aligned with our values.\n\nSometimes you have to prune the tree to let it grow.",
     instructions: "Story about setting boundaries and how it improved profitability.",
