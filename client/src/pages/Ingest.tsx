@@ -6,48 +6,68 @@ import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { UploadCloud, FileText, ArrowRight, Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { mockIntake } from "@/lib/mockData";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
 
 export default function Ingest() {
   const [notes, setNotes] = useState("");
+  const [transcriptText, setTranscriptText] = useState("");
   const [file, setFile] = useState<File | null>(null);
-  const [isProcessing, setIsProcessing] = useState(false);
   const [, setLocation] = useLocation();
   const { toast } = useToast();
+  const qc = useQueryClient();
+
+  const extractMutation = useMutation({
+    mutationFn: async () => {
+      let text = transcriptText;
+      if (file && !text) {
+        text = await file.text();
+      }
+      const res = await apiRequest("POST", "/api/extract-ideas", { transcriptText: text, notes });
+      return res.json();
+    },
+    onSuccess: (data) => {
+      qc.invalidateQueries({ queryKey: ["/api/ideas"] });
+      toast({
+        title: "Success",
+        description: `Extracted ${data.ideas?.length || 0} ideas from your transcript.`,
+      });
+      setLocation("/ideas");
+    },
+    onError: (err: Error) => {
+      toast({
+        title: "Error",
+        description: err.message,
+        variant: "destructive",
+      });
+    },
+  });
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
-      setFile(e.target.files[0]);
+      const f = e.target.files[0];
+      setFile(f);
+      f.text().then(setTranscriptText);
     }
   };
 
   const handleExtract = () => {
-    if (!file && !notes) {
+    if (!file && !transcriptText && !notes) {
       toast({
         title: "Missing input",
-        description: "Please upload a transcript or add notes.",
+        description: "Please upload a transcript or paste text.",
         variant: "destructive",
       });
       return;
     }
-
-    setIsProcessing(true);
-    // Simulate API call
-    setTimeout(() => {
-      setIsProcessing(false);
-      toast({
-        title: "Success",
-        description: "Transcript processed! Redirecting to ideas...",
-      });
-      setLocation("/ideas");
-    }, 2000);
+    extractMutation.mutate();
   };
 
   return (
     <Layout>
       <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight text-foreground">Ingest Content</h1>
+          <h1 data-testid="text-page-title" className="text-3xl font-bold tracking-tight text-foreground">Ingest Content</h1>
           <p className="text-muted-foreground mt-2 text-lg">Upload your monthly call transcript to start the engine.</p>
         </div>
 
@@ -68,9 +88,10 @@ export default function Ingest() {
                 accept=".txt,.md" 
                 className="hidden" 
                 id="file-upload"
+                data-testid="input-file-upload"
                 onChange={handleFileChange}
               />
-              <Button variant="outline" onClick={() => document.getElementById('file-upload')?.click()}>
+              <Button data-testid="button-select-file" variant="outline" onClick={() => document.getElementById('file-upload')?.click()}>
                 {file ? file.name : "Select File"}
               </Button>
             </CardContent>
@@ -80,16 +101,24 @@ export default function Ingest() {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <FileText className="size-5 text-muted-foreground" />
-                Context & Notes
+                Transcript & Notes
               </CardTitle>
               <CardDescription>
-                Add any specific focus areas, key themes, or things to avoid for this month's content.
+                Paste your transcript below, or add context and notes for the AI.
               </CardDescription>
             </CardHeader>
-            <CardContent>
+            <CardContent className="space-y-4">
               <Textarea 
+                data-testid="input-transcript"
+                placeholder="Paste your call transcript here..." 
+                className="min-h-[120px] resize-none focus-visible:ring-1"
+                value={transcriptText}
+                onChange={(e) => setTranscriptText(e.target.value)}
+              />
+              <Textarea 
+                data-testid="input-notes"
                 placeholder="E.g., Focus on the new product launch, avoid mentioning the competitor..." 
-                className="min-h-[200px] resize-none focus-visible:ring-1"
+                className="min-h-[80px] resize-none focus-visible:ring-1"
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
               />
@@ -99,12 +128,13 @@ export default function Ingest() {
 
         <div className="flex justify-end pt-4">
           <Button 
+            data-testid="button-extract-ideas"
             size="lg" 
             onClick={handleExtract} 
-            disabled={isProcessing}
+            disabled={extractMutation.isPending}
             className="group px-8 text-base h-12"
           >
-            {isProcessing ? (
+            {extractMutation.isPending ? (
               <>
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                 Extracting Ideas...

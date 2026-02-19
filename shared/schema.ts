@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { pgTable, text, varchar, boolean, integer, jsonb, timestamp } from "drizzle-orm/pg-core";
+import { pgTable, text, boolean, integer, jsonb, timestamp } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -60,11 +60,49 @@ export const integrationSettings = pgTable("integration_settings", {
 });
 
 // Insert schemas
-export const insertBrandVoiceSchema = createInsertSchema(brandVoice).omit({ id: true, updatedAt: true });
-export const insertMonthlyIntakeSchema = createInsertSchema(monthlyIntake).omit({ id: true, createdAt: true });
-export const insertIdeaSchema = createInsertSchema(ideas).omit({ id: true, createdAt: true });
-export const insertPostDraftSchema = createInsertSchema(postDrafts).omit({ id: true, updatedAt: true });
-export const insertIntegrationSettingsSchema = createInsertSchema(integrationSettings).omit({ id: true, updatedAt: true });
+export const insertBrandVoiceSchema = z.object({
+  mission: z.string().optional(),
+  audience: z.string().optional(),
+  tone: z.array(z.string()).optional(),
+  postStyles: z.array(z.object({ name: z.string(), description: z.string() })).optional(),
+  doRules: z.array(z.string()).optional(),
+  dontRules: z.array(z.string()).optional(),
+  bannedPhrases: z.array(z.string()).optional(),
+  ctaStyle: z.string().optional(),
+  hashtagRules: z.string().optional(),
+  examples: z.array(z.string()).optional(),
+});
+
+export const insertMonthlyIntakeSchema = z.object({
+  transcriptText: z.string().min(1),
+  notes: z.string().optional().default(""),
+});
+
+export const insertIdeaSchema = z.object({
+  monthlyIntakeId: z.number(),
+  title: z.string().min(1),
+  description: z.string(),
+  included: z.boolean().optional().default(true),
+});
+
+export const insertPostDraftSchema = z.object({
+  ideaId: z.number(),
+  status: z.string().optional().default("DRAFT"),
+  style: z.string().optional().default(""),
+  title: z.string(),
+  caption: z.string().optional().default(""),
+  instructions: z.string().optional().default(""),
+  hashtags: z.array(z.string()).optional().default([]),
+  artworkHeading: z.string().optional().default(""),
+  designerNotes: z.array(z.string()).optional().default([]),
+});
+
+export const insertIntegrationSettingsSchema = z.object({
+  mode: z.string().optional().default("ZAPIER"),
+  zapierWebhookUrl: z.string().optional().default(""),
+  loomlyBaseUrl: z.string().optional().default(""),
+  loomlyToken: z.string().optional().default(""),
+});
 
 // Types
 export type BrandVoice = typeof brandVoice.$inferSelect;
