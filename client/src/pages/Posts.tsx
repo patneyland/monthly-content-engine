@@ -192,8 +192,8 @@ export default function Posts() {
                       </SelectTrigger>
                       <SelectContent>
                         {initialBrandVoice.postStyles.map((style) => (
-                          <SelectItem key={style} value={style}>
-                            {style}
+                          <SelectItem key={style.name} value={style.name}>
+                            {style.name}
                           </SelectItem>
                         ))}
                       </SelectContent>

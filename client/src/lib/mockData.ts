@@ -1,9 +1,14 @@
 
+export interface PostStyleDef {
+  name: string;
+  description: string;
+}
+
 export interface BrandVoice {
   mission: string;
   audience: string;
   tone: string[];
-  postStyles: string[]; // New field for post styles
+  postStyles: PostStyleDef[]; // New field for post styles
   doRules: string[];
   dontRules: string[];
   bannedPhrases: string[];
@@ -47,7 +52,12 @@ export const initialBrandVoice: BrandVoice = {
   mission: "To empower solo founders to build sustainable businesses without burnout.",
   audience: "Early-stage SaaS founders, indie hackers, and creative entrepreneurs.",
   tone: ["Professional", "Direct", "Empathetic"],
-  postStyles: ["Sales Post", "Educational Post", "Holiday Post", "Storytelling", "Contrarian Take"],
+  postStyles: [
+    { name: "Sales Post", description: "Direct and persuasive, focused on highlighting the value proposition and driving conversions. Use a clear CTA." },
+    { name: "Educational Post", description: "Informative and structured, breaking down complex topics into easy-to-understand actionable steps. Usually starts with a hook." },
+    { name: "Storytelling", description: "Narrative-driven, focusing on personal experiences, challenges overcome, and the lessons learned. Vulnerable but professional." },
+    { name: "Contrarian Take", description: "Challenges common industry advice with a well-reasoned alternative perspective to spark engagement and debate." }
+  ],
   doRules: ["Use short paragraphs", "Focus on actionable advice", "Share personal failures"],
   dontRules: ["No corporate jargon", "Don't use 'delve' or 'landscape'", "No clickbait"],
   bannedPhrases: ["Game-changer", "Revolutionary", "Synergy", "Thought leader"],

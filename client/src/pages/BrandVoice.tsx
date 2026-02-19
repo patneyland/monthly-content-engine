@@ -26,8 +26,8 @@ export default function BrandVoice() {
     setVoice({ ...voice, tone: voice.tone.filter(t => t !== toneToRemove) });
   };
 
-  const removeStyle = (styleToRemove: string) => {
-    setVoice({ ...voice, postStyles: voice.postStyles.filter(s => s !== styleToRemove) });
+  const removeStyle = (styleToRemoveName: string) => {
+    setVoice({ ...voice, postStyles: voice.postStyles.filter(s => s.name !== styleToRemoveName) });
   };
 
   return (
@@ -44,14 +44,15 @@ export default function BrandVoice() {
           </Button>
         </div>
 
-        <Tabs defaultValue="core" className="w-full">
-          <TabsList className="grid w-full grid-cols-3 mb-8">
-            <TabsTrigger value="core">Core Identity</TabsTrigger>
-            <TabsTrigger value="rules">Do's & Don'ts</TabsTrigger>
-            <TabsTrigger value="examples">Examples</TabsTrigger>
+        <Tabs defaultValue="overview" className="w-full">
+          <TabsList className="grid w-full grid-cols-4 mb-8 h-12">
+            <TabsTrigger value="overview" className="h-full">Overview</TabsTrigger>
+            <TabsTrigger value="writing-style" className="h-full">Writing Style</TabsTrigger>
+            <TabsTrigger value="strict-rules" className="h-full">Strict Rules</TabsTrigger>
+            <TabsTrigger value="post-styles" className="h-full">Post Styles</TabsTrigger>
           </TabsList>
 
-          <TabsContent value="core" className="space-y-6">
+          <TabsContent value="overview" className="space-y-6">
             <Card>
               <CardHeader>
                 <CardTitle>Mission & Audience</CardTitle>
@@ -74,6 +75,17 @@ export default function BrandVoice() {
                     className="min-h-[80px]"
                   />
                 </div>
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          <TabsContent value="writing-style" className="space-y-6">
+            <Card>
+              <CardHeader>
+                <CardTitle>Tone & Voice</CardTitle>
+                <CardDescription>How you sound to your audience.</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-6">
                 <div className="space-y-2">
                   <Label>Tone Adjectives</Label>
                   <div className="flex flex-wrap gap-2 mb-2">
@@ -90,28 +102,37 @@ export default function BrandVoice() {
                     </Button>
                   </div>
                 </div>
-
-                <div className="space-y-2">
-                  <Label>Post Styles</Label>
-                  <div className="flex flex-wrap gap-2 mb-2">
-                    {voice.postStyles.map(s => (
-                      <Badge key={s} variant="outline" className="px-3 py-1 text-sm font-normal">
-                        {s}
-                        <button onClick={() => removeStyle(s)} className="ml-2 hover:text-destructive">
-                          <X className="size-3" />
-                        </button>
-                      </Badge>
-                    ))}
-                    <Button variant="outline" size="sm" className="h-7 text-xs border-dashed">
-                      <Plus className="size-3 mr-1" /> Add Style
-                    </Button>
-                  </div>
-                </div>
               </CardContent>
+            </Card>
+
+            <Card>
+               <CardHeader>
+                 <CardTitle>Example Posts</CardTitle>
+                 <CardDescription>The AI uses these as "few-shot" examples to learn your writing cadence.</CardDescription>
+               </CardHeader>
+               <CardContent className="space-y-6">
+                 {voice.examples.map((ex, i) => (
+                   <div key={i} className="space-y-2">
+                     <Label>Example {i + 1}</Label>
+                     <Textarea 
+                       value={ex} 
+                       className="min-h-[150px] font-mono text-sm"
+                       onChange={(e) => {
+                         const newEx = [...voice.examples];
+                         newEx[i] = e.target.value;
+                         setVoice({...voice, examples: newEx});
+                       }}
+                     />
+                   </div>
+                 ))}
+                 <Button variant="outline">
+                   <Plus className="size-4 mr-2" /> Add Another Example
+                 </Button>
+               </CardContent>
             </Card>
           </TabsContent>
 
-          <TabsContent value="rules" className="space-y-6">
+          <TabsContent value="strict-rules" className="space-y-6">
             <div className="grid md:grid-cols-2 gap-6">
               <Card className="border-green-500/20 bg-green-500/5">
                 <CardHeader>
@@ -176,33 +197,54 @@ export default function BrandVoice() {
             </Card>
           </TabsContent>
 
-          <TabsContent value="examples" className="space-y-6">
-             <Card>
-                <CardHeader>
-                  <CardTitle>Example Posts</CardTitle>
-                  <CardDescription>The AI uses these as "few-shot" examples to learn your writing style.</CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-6">
-                  {voice.examples.map((ex, i) => (
-                    <div key={i} className="space-y-2">
-                      <Label>Example {i + 1}</Label>
-                      <Textarea 
-                        value={ex} 
-                        className="min-h-[150px] font-mono text-sm"
-                        onChange={(e) => {
-                          const newEx = [...voice.examples];
-                          newEx[i] = e.target.value;
-                          setVoice({...voice, examples: newEx});
-                        }}
-                      />
-                    </div>
-                  ))}
-                  <Button variant="outline">
-                    <Plus className="size-4 mr-2" /> Add Another Example
-                  </Button>
-                </CardContent>
-             </Card>
+          <TabsContent value="post-styles" className="space-y-6">
+             <div className="flex justify-between items-center mb-4">
+                <p className="text-muted-foreground">Define the different formats of content you publish and the AI's goal for each.</p>
+                <Button variant="outline" size="sm">
+                  <Plus className="size-4 mr-2" /> Add Post Style
+                </Button>
+             </div>
+             
+             <div className="grid gap-4">
+                {voice.postStyles.map((style, i) => (
+                  <Card key={i} className="relative group">
+                    <button 
+                      onClick={() => removeStyle(style.name)}
+                      className="absolute top-4 right-4 text-muted-foreground hover:text-destructive opacity-0 group-hover:opacity-100 transition-opacity"
+                    >
+                      <X className="size-4" />
+                    </button>
+                    <CardContent className="pt-6 space-y-4">
+                      <div className="space-y-2">
+                        <Label>Style Name</Label>
+                        <Input 
+                          value={style.name} 
+                          onChange={(e) => {
+                            const newStyles = [...voice.postStyles];
+                            newStyles[i] = { ...newStyles[i], name: e.target.value };
+                            setVoice({...voice, postStyles: newStyles});
+                          }}
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label>Detailed Definition & Instructions</Label>
+                        <Textarea 
+                          value={style.description} 
+                          className="min-h-[100px]"
+                          onChange={(e) => {
+                            const newStyles = [...voice.postStyles];
+                            newStyles[i] = { ...newStyles[i], description: e.target.value };
+                            setVoice({...voice, postStyles: newStyles});
+                          }}
+                          placeholder="Explain what this post type is, its goal, and how it should be structured..."
+                        />
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
+             </div>
           </TabsContent>
+
         </Tabs>
       </div>
     </Layout>
