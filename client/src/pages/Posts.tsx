@@ -137,7 +137,7 @@ export default function Posts() {
 
   if (isLoading) {
     return (
-      <Layout>
+      <Layout fullWidth>
         <div className="flex items-center justify-center h-64">
           <Loader2 className="size-8 animate-spin text-muted-foreground" />
         </div>
@@ -147,7 +147,7 @@ export default function Posts() {
 
   if (posts.length === 0) {
     return (
-      <Layout>
+      <Layout fullWidth>
         <div className="flex flex-col items-center justify-center h-[calc(100vh-12rem)] text-center">
           <Inbox className="size-12 text-muted-foreground mb-4" />
           <h3 className="font-semibold text-lg mb-2">No post drafts yet</h3>
@@ -158,8 +158,8 @@ export default function Posts() {
   }
 
   return (
-    <Layout>
-      <div className="h-[calc(100vh-8rem)] flex flex-col md:flex-row gap-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
+    <Layout fullWidth>
+      <div className="h-full flex flex-col md:flex-row gap-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
         
         <div className="w-full md:w-64 flex flex-col gap-4 shrink-0">
           <div className="flex items-center justify-between px-1">

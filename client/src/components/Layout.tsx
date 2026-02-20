@@ -19,7 +19,7 @@ import { useBrand } from "@/lib/brandContext";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 
-export default function Layout({ children }: { children: React.ReactNode }) {
+export default function Layout({ children, fullWidth }: { children: React.ReactNode; fullWidth?: boolean }) {
   const [location] = useLocation();
   const { activeBrandId, activeBrand, brands, setActiveBrandId } = useBrand();
   const [brandMenuOpen, setBrandMenuOpen] = useState(false);
@@ -215,9 +215,9 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         </div>
       </aside>
 
-      <main className="flex-1 overflow-auto bg-background/50 relative">
+      <main className={cn("flex-1 bg-background/50 relative", fullWidth ? "overflow-hidden" : "overflow-auto")}>
         <div className="absolute inset-0 bg-[radial-gradient(#e5e7eb_1px,transparent_1px)] [background-size:16px_16px] [mask-image:radial-gradient(ellipse_50%_50%_at_50%_50%,#000_70%,transparent_100%)] pointer-events-none opacity-40"></div>
-        <div className="container max-w-5xl mx-auto p-8 relative z-10">
+        <div className={cn("relative z-10", fullWidth ? "p-4 h-full" : "container max-w-5xl mx-auto p-8")}>
           {children}
         </div>
       </main>
