@@ -7,7 +7,8 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { Plus, X, Save, Loader2 } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Plus, X, Save, Loader2, Eye } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
@@ -88,6 +89,10 @@ export default function BrandVoice() {
     },
   });
 
+  const [brandContextOpen, setBrandContextOpen] = useState(false);
+  const [brandContextText, setBrandContextText] = useState("");
+  const [brandContextLoading, setBrandContextLoading] = useState(false);
+
   const [newTone, setNewTone] = useState("");
 
   const addTone = () => {
@@ -118,10 +123,35 @@ export default function BrandVoice() {
             <h1 data-testid="text-page-title" className="text-3xl font-bold tracking-tight text-foreground">Brand Voice</h1>
             <p className="text-muted-foreground mt-2 text-lg">Define how the AI should sound when writing content for <strong>{voice.name}</strong>.</p>
           </div>
-          <Button data-testid="button-save-brand-voice" onClick={() => saveMutation.mutate()} size="lg" disabled={saveMutation.isPending}>
-            {saveMutation.isPending ? <Loader2 className="size-4 mr-2 animate-spin" /> : <Save className="size-4 mr-2" />}
-            Save Changes
-          </Button>
+          <div className="flex gap-2">
+            <Button
+              data-testid="button-show-brand-context"
+              variant="outline"
+              size="lg"
+              disabled={!activeBrandId || brandContextLoading}
+              onClick={async () => {
+                if (!activeBrandId) return;
+                setBrandContextLoading(true);
+                try {
+                  const res = await apiRequest("GET", `/api/brand-context/${activeBrandId}`);
+                  const data = await res.json();
+                  setBrandContextText(data.context);
+                  setBrandContextOpen(true);
+                } catch (err: any) {
+                  toast({ title: "Error", description: err.message, variant: "destructive" });
+                } finally {
+                  setBrandContextLoading(false);
+                }
+              }}
+            >
+              {brandContextLoading ? <Loader2 className="size-4 mr-2 animate-spin" /> : <Eye className="size-4 mr-2" />}
+              Show Brand Context
+            </Button>
+            <Button data-testid="button-save-brand-voice" onClick={() => saveMutation.mutate()} size="lg" disabled={saveMutation.isPending}>
+              {saveMutation.isPending ? <Loader2 className="size-4 mr-2 animate-spin" /> : <Save className="size-4 mr-2" />}
+              Save Changes
+            </Button>
+          </div>
         </div>
 
         <Tabs defaultValue="overview" className="w-full">
@@ -429,6 +459,20 @@ export default function BrandVoice() {
           </TabsContent>
 
         </Tabs>
+
+        <Dialog open={brandContextOpen} onOpenChange={setBrandContextOpen}>
+          <DialogContent className="sm:max-w-2xl">
+            <DialogHeader>
+              <DialogTitle>Brand Context Preview — {voice.name}</DialogTitle>
+            </DialogHeader>
+            <pre
+              data-testid="text-brand-context-preview"
+              className="whitespace-pre-wrap font-mono text-xs leading-relaxed bg-muted/50 rounded-lg p-4 max-h-[400px] overflow-y-auto"
+            >
+              {brandContextText}
+            </pre>
+          </DialogContent>
+        </Dialog>
       </div>
     </Layout>
   );
