@@ -289,7 +289,7 @@ export default function Posts() {
                         <SelectValue placeholder="Select style" />
                       </SelectTrigger>
                       <SelectContent>
-                        {postStyles.map((style) => (
+                        {postStyles.filter((style) => style.name).map((style) => (
                           <SelectItem key={style.name} value={style.name}>
                             {style.name}
                           </SelectItem>

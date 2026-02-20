@@ -4,7 +4,7 @@ import Layout from "@/components/Layout";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { UploadCloud, FileText, ArrowRight, Loader2 } from "lucide-react";
+import { UploadCloud, FileText, ArrowRight, Loader2, PenLine } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
@@ -128,7 +128,17 @@ export default function Ingest() {
           </Card>
         </div>
 
-        <div className="flex justify-end pt-4">
+        <div className="flex justify-between items-center pt-4">
+          <Button
+            data-testid="button-add-ideas-manually"
+            variant="outline"
+            size="lg"
+            onClick={() => setLocation("/ideas")}
+            className="group px-6 text-base h-12"
+          >
+            <PenLine className="mr-2 h-4 w-4" />
+            Add Ideas Manually
+          </Button>
           <Button 
             data-testid="button-extract-ideas"
             size="lg" 
