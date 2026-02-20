@@ -4,6 +4,8 @@
 A full-stack application that processes monthly call transcripts into LinkedIn posts. It extracts ideas from transcripts using AI (via OpenRouter), generates post drafts, manages brand voice guidelines with detailed post style definitions, and integrates with Loomly for publishing. Supports multiple brands/clients with a brand selector in the sidebar.
 
 ## Recent Changes
+- 2026-02-20: Simplified Brand Voice page — first 3 tabs (Overview, Writing Style, Strict Rules) now use free-form textboxes instead of structured inputs. New DB columns: overview_text, writing_style_text, strict_rules_text. buildBrandContext uses new fields with fallback to legacy structured fields. Old columns retained for backward compat.
+- 2026-02-20: Settings page prompts collapsed into clickable list with edit dialog; added "Show Brand Context" preview button on both Settings and Brand Voice pages (GET /api/brand-context/:id)
 - 2026-02-20: Added multi-brand support with brand selector in sidebar, brand_voice now supports multiple records with name field, monthly_intake scoped by brandVoiceId, all data queries filtered by active brand
 - 2026-02-20: Added prompt templates table and Settings panel for editable AI prompts
 - 2026-02-20: Connected all frontend pages to real API (replaced mock data)
