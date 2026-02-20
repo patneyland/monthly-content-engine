@@ -32,8 +32,21 @@ export default function Ideas() {
       const res = await apiRequest("PATCH", `/api/ideas/${id}`, { included });
       return res.json();
     },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["/api/ideas"] });
+    onMutate: async ({ id, included }) => {
+      await qc.cancelQueries({ queryKey: ["/api/ideas", activeBrandId] });
+      const previous = qc.getQueryData<Idea[]>(["/api/ideas", activeBrandId]);
+      qc.setQueryData<Idea[]>(["/api/ideas", activeBrandId], (old) =>
+        old?.map((idea) => (idea.id === id ? { ...idea, included } : idea))
+      );
+      return { previous };
+    },
+    onError: (_err, _vars, context) => {
+      if (context?.previous) {
+        qc.setQueryData(["/api/ideas", activeBrandId], context.previous);
+      }
+    },
+    onSettled: () => {
+      qc.invalidateQueries({ queryKey: ["/api/ideas", activeBrandId] });
     },
   });
 
