@@ -33,6 +33,7 @@ export const ideas = pgTable("ideas", {
   title: text("title").notNull(),
   description: text("description").notNull(),
   included: boolean("included").notNull().default(true),
+  postStyle: text("post_style"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
@@ -95,6 +96,7 @@ export const insertIdeaSchema = z.object({
   title: z.string().min(1),
   description: z.string(),
   included: z.boolean().optional().default(true),
+  postStyle: z.string().nullable().optional(),
 });
 
 export const insertPostDraftSchema = z.object({

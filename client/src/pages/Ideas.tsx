@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
-import { Sparkles, ArrowRight, Loader2, Inbox } from "lucide-react";
+import { Sparkles, ArrowRight, Loader2, Inbox, ChevronDown } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
@@ -15,7 +15,9 @@ export default function Ideas() {
   const [, setLocation] = useLocation();
   const { toast } = useToast();
   const qc = useQueryClient();
-  const { activeBrandId } = useBrand();
+  const { activeBrandId, activeBrand } = useBrand();
+
+  const postStyles = activeBrand?.postStyles ?? [];
 
   const { data: ideas = [], isLoading } = useQuery<Idea[]>({
     queryKey: ["/api/ideas", activeBrandId],
@@ -37,6 +39,29 @@ export default function Ideas() {
       const previous = qc.getQueryData<Idea[]>(["/api/ideas", activeBrandId]);
       qc.setQueryData<Idea[]>(["/api/ideas", activeBrandId], (old) =>
         old?.map((idea) => (idea.id === id ? { ...idea, included } : idea))
+      );
+      return { previous };
+    },
+    onError: (_err, _vars, context) => {
+      if (context?.previous) {
+        qc.setQueryData(["/api/ideas", activeBrandId], context.previous);
+      }
+    },
+    onSettled: () => {
+      qc.invalidateQueries({ queryKey: ["/api/ideas", activeBrandId] });
+    },
+  });
+
+  const styleMutation = useMutation({
+    mutationFn: async ({ id, postStyle }: { id: number; postStyle: string | null }) => {
+      const res = await apiRequest("PATCH", `/api/ideas/${id}`, { postStyle });
+      return res.json();
+    },
+    onMutate: async ({ id, postStyle }) => {
+      await qc.cancelQueries({ queryKey: ["/api/ideas", activeBrandId] });
+      const previous = qc.getQueryData<Idea[]>(["/api/ideas", activeBrandId]);
+      qc.setQueryData<Idea[]>(["/api/ideas", activeBrandId], (old) =>
+        old?.map((idea) => (idea.id === id ? { ...idea, postStyle } : idea))
       );
       return { previous };
     },
@@ -119,14 +144,16 @@ export default function Ideas() {
                   key={idea.id}
                   data-testid={`card-idea-${idea.id}`}
                   className={`
-                    group transition-all duration-200 cursor-pointer border-l-4
+                    group transition-all duration-200 border-l-4
                     ${idea.included 
                       ? "border-l-primary shadow-md bg-card ring-1 ring-border/50" 
                       : "border-l-transparent opacity-60 hover:opacity-100 bg-muted/20 grayscale"}
                   `}
-                  onClick={() => toggleMutation.mutate({ id: idea.id, included: !idea.included })}
                 >
-                  <CardHeader className="pb-3 flex flex-row items-start justify-between space-y-0 relative">
+                  <CardHeader
+                    className="pb-3 flex flex-row items-start justify-between space-y-0 relative cursor-pointer"
+                    onClick={() => toggleMutation.mutate({ id: idea.id, included: !idea.included })}
+                  >
                     <div className="space-y-1">
                       <Badge variant="secondary" className="mb-2">Extracted</Badge>
                       <CardTitle className="text-lg leading-tight">{idea.title}</CardTitle>
@@ -136,10 +163,33 @@ export default function Ideas() {
                       className="mt-1 data-[state=checked]:bg-primary data-[state=checked]:border-primary"
                     />
                   </CardHeader>
-                  <CardContent>
+                  <CardContent className="space-y-3">
                     <p className="text-sm text-muted-foreground leading-relaxed">
                       {idea.description}
                     </p>
+                    {postStyles.length > 0 && (
+                      <div className="relative">
+                        <select
+                          data-testid={`select-post-style-${idea.id}`}
+                          value={idea.postStyle ?? ""}
+                          onChange={(e) => {
+                            e.stopPropagation();
+                            const value = e.target.value || null;
+                            styleMutation.mutate({ id: idea.id, postStyle: value });
+                          }}
+                          onClick={(e) => e.stopPropagation()}
+                          className="w-full appearance-none rounded-md border border-input bg-background px-3 py-2 pr-8 text-sm ring-offset-background focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
+                        >
+                          <option value="">Post type...</option>
+                          {postStyles.map((style) => (
+                            <option key={style.name} value={style.name}>
+                              {style.name}
+                            </option>
+                          ))}
+                        </select>
+                        <ChevronDown className="absolute right-2.5 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none" />
+                      </div>
+                    )}
                   </CardContent>
                 </Card>
               ))}
