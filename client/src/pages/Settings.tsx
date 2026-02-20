@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
-import { Save, CheckCircle2, Loader2, Zap, AlertCircle, Pencil, Eye } from "lucide-react";
+import { Save, CheckCircle2, Loader2, Zap, AlertCircle, Pencil, Eye, Trash2, Lightbulb, PenTool } from "lucide-react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useBrand } from "@/lib/brandContext";
@@ -51,6 +51,7 @@ export default function Settings() {
   const [brandContextLoading, setBrandContextLoading] = useState(false);
 
   const [llmStatus, setLlmStatus] = useState<{ tested: boolean; success: boolean; message: string } | null>(null);
+  const [confirmClear, setConfirmClear] = useState<"ideas" | "drafts" | null>(null);
 
   useEffect(() => {
     if (settings) {
@@ -111,6 +112,37 @@ export default function Settings() {
     },
     onError: (err: Error) => {
       setLlmStatus({ tested: true, success: false, message: err.message });
+    },
+  });
+
+  const clearIdeasMutation = useMutation({
+    mutationFn: async () => {
+      const res = await apiRequest("DELETE", `/api/ideas/clear?brandId=${activeBrandId}`);
+      return res.json();
+    },
+    onSuccess: (data: { cleared: number }) => {
+      qc.invalidateQueries({ queryKey: ["/api/ideas"] });
+      qc.invalidateQueries({ queryKey: ["/api/posts"] });
+      toast({ title: "Ideas Cleared", description: `Removed ${data.cleared} ideas and their associated drafts.` });
+      setConfirmClear(null);
+    },
+    onError: (err: Error) => {
+      toast({ title: "Error", description: err.message, variant: "destructive" });
+    },
+  });
+
+  const clearDraftsMutation = useMutation({
+    mutationFn: async () => {
+      const res = await apiRequest("DELETE", `/api/posts/clear?brandId=${activeBrandId}`);
+      return res.json();
+    },
+    onSuccess: (data: { cleared: number }) => {
+      qc.invalidateQueries({ queryKey: ["/api/posts"] });
+      toast({ title: "Drafts Cleared", description: `Removed ${data.cleared} post drafts.` });
+      setConfirmClear(null);
+    },
+    onError: (err: Error) => {
+      toast({ title: "Error", description: err.message, variant: "destructive" });
     },
   });
 
@@ -267,6 +299,72 @@ export default function Settings() {
             >
               {brandContextText}
             </pre>
+          </DialogContent>
+        </Dialog>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Clear Workbench Data</CardTitle>
+            <CardDescription>
+              Remove ideas or drafts for the active brand. This is a workbench — clear data once you've sent drafts to your social media manager.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="flex gap-4">
+              <Button
+                data-testid="button-clear-drafts"
+                variant="outline"
+                className="flex-1 border-destructive/30 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                disabled={!activeBrandId || clearDraftsMutation.isPending}
+                onClick={() => setConfirmClear("drafts")}
+              >
+                {clearDraftsMutation.isPending ? <Loader2 className="size-4 mr-2 animate-spin" /> : <PenTool className="size-4 mr-2" />}
+                Clear Drafts
+              </Button>
+              <Button
+                data-testid="button-clear-ideas"
+                variant="outline"
+                className="flex-1 border-destructive/30 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                disabled={!activeBrandId || clearIdeasMutation.isPending}
+                onClick={() => setConfirmClear("ideas")}
+              >
+                {clearIdeasMutation.isPending ? <Loader2 className="size-4 mr-2 animate-spin" /> : <Lightbulb className="size-4 mr-2" />}
+                Clear Ideas
+              </Button>
+            </div>
+            {!activeBrandId && (
+              <p className="text-xs text-muted-foreground">Select a brand to clear its data.</p>
+            )}
+          </CardContent>
+        </Card>
+
+        <Dialog open={!!confirmClear} onOpenChange={(open) => { if (!open) setConfirmClear(null); }}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>
+                {confirmClear === "ideas" ? "Clear All Ideas?" : "Clear All Drafts?"}
+              </DialogTitle>
+            </DialogHeader>
+            <p className="text-sm text-muted-foreground">
+              {confirmClear === "ideas"
+                ? "This will permanently remove all ideas and their associated post drafts for the active brand. This cannot be undone."
+                : "This will permanently remove all post drafts for the active brand. Your ideas will be kept. This cannot be undone."}
+            </p>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setConfirmClear(null)}>Cancel</Button>
+              <Button
+                data-testid="button-confirm-clear"
+                variant="destructive"
+                disabled={clearIdeasMutation.isPending || clearDraftsMutation.isPending}
+                onClick={() => {
+                  if (confirmClear === "ideas") clearIdeasMutation.mutate();
+                  else clearDraftsMutation.mutate();
+                }}
+              >
+                {(clearIdeasMutation.isPending || clearDraftsMutation.isPending) && <Loader2 className="size-4 mr-2 animate-spin" />}
+                {confirmClear === "ideas" ? "Clear Ideas" : "Clear Drafts"}
+              </Button>
+            </DialogFooter>
           </DialogContent>
         </Dialog>
 

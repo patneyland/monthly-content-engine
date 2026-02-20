@@ -300,6 +300,21 @@ export async function registerRoutes(
     }
   });
 
+  // ── Clear Ideas / Drafts ──
+  app.delete("/api/ideas/clear", async (req, res) => {
+    const brandId = parseInt(req.query.brandId as string);
+    if (!brandId) return res.status(400).json({ message: "brandId query param required" });
+    const count = await storage.clearIdeasByBrand(brandId);
+    res.json({ success: true, cleared: count });
+  });
+
+  app.delete("/api/posts/clear", async (req, res) => {
+    const brandId = parseInt(req.query.brandId as string);
+    if (!brandId) return res.status(400).json({ message: "brandId query param required" });
+    const count = await storage.clearDraftsByBrand(brandId);
+    res.json({ success: true, cleared: count });
+  });
+
   // ── Integration Settings ──
   app.get("/api/settings", async (_req, res) => {
     const settings = await storage.getIntegrationSettings();

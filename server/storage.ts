@@ -49,6 +49,9 @@ export interface IStorage {
   getPromptTemplates(): Promise<PromptTemplates>;
   upsertPromptTemplates(data: InsertPromptTemplates): Promise<PromptTemplates>;
 
+  clearIdeasByBrand(brandVoiceId: number): Promise<number>;
+  clearDraftsByBrand(brandVoiceId: number): Promise<number>;
+
   seed(): Promise<void>;
 }
 
@@ -216,6 +219,28 @@ export class DatabaseStorage implements IStorage {
       .where(eq(promptTemplates.id, existing.id))
       .returning();
     return updated;
+  }
+
+  async clearIdeasByBrand(brandVoiceId: number): Promise<number> {
+    const intakes = await this.getIntakes(brandVoiceId);
+    const intakeIds = intakes.map(i => i.id);
+    if (intakeIds.length === 0) return 0;
+    const ideasList = await db.select().from(ideas).where(inArray(ideas.monthlyIntakeId, intakeIds));
+    const ideaIds = ideasList.map(i => i.id);
+    if (ideaIds.length === 0) return 0;
+    await db.delete(postDrafts).where(inArray(postDrafts.ideaId, ideaIds));
+    await db.delete(ideas).where(inArray(ideas.id, ideaIds));
+    return ideaIds.length;
+  }
+
+  async clearDraftsByBrand(brandVoiceId: number): Promise<number> {
+    const ideasList = await this.getIdeasByBrand(brandVoiceId);
+    const ideaIds = ideasList.map(i => i.id);
+    if (ideaIds.length === 0) return 0;
+    const drafts = await db.select().from(postDrafts).where(inArray(postDrafts.ideaId, ideaIds));
+    if (drafts.length === 0) return 0;
+    await db.delete(postDrafts).where(inArray(postDrafts.ideaId, ideaIds));
+    return drafts.length;
   }
 
   async seed(): Promise<void> {
