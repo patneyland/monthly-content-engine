@@ -9,7 +9,7 @@ import {
   insertIntegrationSettingsSchema,
   insertPromptTemplatesSchema,
 } from "@shared/schema";
-import { extractIdeas, generatePost, regeneratePost, testLLMConnection } from "./openrouter";
+import { extractIdeas, generatePost, regeneratePost, testLLMConnection, buildBrandContext } from "./openrouter";
 import { z } from "zod";
 
 export async function registerRoutes(
@@ -54,6 +54,13 @@ export async function registerRoutes(
     }
     await storage.deleteBrandVoice(id);
     res.json({ success: true });
+  });
+
+  app.get("/api/brand-context/:id", async (req, res) => {
+    const id = parseInt(req.params.id);
+    const bv = await storage.getBrandVoice(id);
+    if (!bv) return res.status(404).json({ message: "Brand not found" });
+    res.json({ context: buildBrandContext(bv) });
   });
 
   // ── Intakes (scoped by brand) ──

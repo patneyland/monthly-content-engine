@@ -8,9 +8,10 @@ import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
-import { Save, CheckCircle2, Loader2, Zap, AlertCircle, Pencil } from "lucide-react";
+import { Save, CheckCircle2, Loader2, Zap, AlertCircle, Pencil, Eye } from "lucide-react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
+import { useBrand } from "@/lib/brandContext";
 import type { IntegrationSettings, PromptTemplates } from "@shared/schema";
 
 export default function Settings() {
@@ -43,6 +44,11 @@ export default function Settings() {
     label: string;
     value: string;
   } | null>(null);
+
+  const { activeBrandId, activeBrand } = useBrand();
+  const [brandContextOpen, setBrandContextOpen] = useState(false);
+  const [brandContextText, setBrandContextText] = useState("");
+  const [brandContextLoading, setBrandContextLoading] = useState(false);
 
   const [llmStatus, setLlmStatus] = useState<{ tested: boolean; success: boolean; message: string } | null>(null);
 
@@ -190,6 +196,31 @@ export default function Settings() {
                 <Pencil className="size-4 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
               </button>
             ))}
+            <div className="pt-3">
+              <Button
+                data-testid="button-show-brand-context"
+                variant="outline"
+                size="sm"
+                disabled={!activeBrandId || brandContextLoading}
+                onClick={async () => {
+                  if (!activeBrandId) return;
+                  setBrandContextLoading(true);
+                  try {
+                    const res = await apiRequest("GET", `/api/brand-context/${activeBrandId}`);
+                    const data = await res.json();
+                    setBrandContextText(data.context);
+                    setBrandContextOpen(true);
+                  } catch (err: any) {
+                    toast({ title: "Error", description: err.message, variant: "destructive" });
+                  } finally {
+                    setBrandContextLoading(false);
+                  }
+                }}
+              >
+                {brandContextLoading ? <Loader2 className="size-4 mr-2 animate-spin" /> : <Eye className="size-4 mr-2" />}
+                Show Brand Context{activeBrand ? ` (${activeBrand.name})` : ""}
+              </Button>
+            </div>
           </CardContent>
         </Card>
 
@@ -222,6 +253,20 @@ export default function Settings() {
                 Save
               </Button>
             </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
+        <Dialog open={brandContextOpen} onOpenChange={setBrandContextOpen}>
+          <DialogContent className="sm:max-w-2xl">
+            <DialogHeader>
+              <DialogTitle>Brand Context Preview{activeBrand ? ` — ${activeBrand.name}` : ""}</DialogTitle>
+            </DialogHeader>
+            <pre
+              data-testid="text-brand-context-preview"
+              className="whitespace-pre-wrap font-mono text-xs leading-relaxed bg-muted/50 rounded-lg p-4 max-h-[400px] overflow-y-auto"
+            >
+              {brandContextText}
+            </pre>
           </DialogContent>
         </Dialog>
 

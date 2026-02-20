@@ -37,7 +37,7 @@ async function callOpenRouter(messages: { role: string; content: string }[], jso
   return data.choices[0].message.content;
 }
 
-function buildBrandContext(bv: BrandVoice): string {
+export function buildBrandContext(bv: BrandVoice): string {
   return `
 BRAND VOICE GUIDELINES:
 Mission: ${bv.mission}
