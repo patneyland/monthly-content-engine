@@ -256,8 +256,8 @@ export async function registerRoutes(
     }
   });
 
-  // ── Send to Loomly ──
-  app.post("/api/posts/:id/send-to-loomly", async (req, res) => {
+  // ── Send to Social Media Manager (Zapier webhook) ──
+  app.post("/api/posts/:id/send", async (req, res) => {
     try {
       const id = parseInt(req.params.id);
       const draft = await storage.getPostDraft(id);
@@ -265,68 +265,38 @@ export async function registerRoutes(
       if (!draft.caption) return res.status(400).json({ message: "Caption cannot be empty" });
 
       const settings = await storage.getIntegrationSettings();
+      const webhookUrl = settings.zapierWebhookUrl;
 
-      if (settings.mode === "ZAPIER") {
-        if (!settings.zapierWebhookUrl) {
-          return res.status(400).json({ message: "Zapier Webhook URL is not configured. Go to Settings to set it up." });
-        }
-
-        const payload = {
-          caption: draft.caption,
-          hashtags: draft.hashtags,
-          artworkHeading: draft.artworkHeading,
-          designerNotes: draft.designerNotes,
-          source: "Monthly Content Engine",
-          ideaTitle: draft.title,
-          style: draft.style,
-        };
-
-        const zapRes = await fetch(settings.zapierWebhookUrl, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload),
-        });
-
-        if (!zapRes.ok) {
-          const errText = await zapRes.text();
-          return res.status(502).json({ message: `Zapier webhook failed: ${errText}` });
-        }
-
-        const updated = await storage.updatePostDraft(id, { status: "SENT" });
-        return res.json(updated);
-      } else {
-        if (!settings.loomlyBaseUrl || !settings.loomlyToken) {
-          return res.status(400).json({ message: "Loomly API credentials are not configured. Go to Settings to set them up." });
-        }
-
-        const loomlyRes = await fetch(`${settings.loomlyBaseUrl}/posts`, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${settings.loomlyToken}`,
-          },
-          body: JSON.stringify({
-            content: draft.caption,
-            title: draft.title,
-          }),
-        });
-
-        if (!loomlyRes.ok) {
-          const errText = await loomlyRes.text();
-          return res.status(502).json({ message: `Loomly API failed: ${errText}` });
-        }
-
-        const loomlyData = await loomlyRes.json();
-        const updated = await storage.updatePostDraft(id, {
-          status: "SENT",
-          loomlyPostId: loomlyData.id?.toString() || null,
-          loomlyUrl: loomlyData.url || null,
-        });
-        return res.json(updated);
+      if (!webhookUrl) {
+        return res.status(400).json({ message: "Webhook URL is not configured. Go to Settings to set it up." });
       }
+
+      const payload = {
+        caption: draft.caption,
+        hashtags: draft.hashtags,
+        artworkHeading: draft.artworkHeading,
+        designerNotes: draft.designerNotes,
+        source: "Monthly Content Engine",
+        ideaTitle: draft.title,
+        style: draft.style,
+      };
+
+      const zapRes = await fetch(webhookUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+
+      if (!zapRes.ok) {
+        const errText = await zapRes.text();
+        return res.status(502).json({ message: `Webhook failed: ${errText}` });
+      }
+
+      const updated = await storage.updatePostDraft(id, { status: "SENT" });
+      return res.json(updated);
     } catch (err: any) {
-      console.error("Send to Loomly error:", err);
-      res.status(500).json({ message: err.message || "Failed to send to Loomly" });
+      console.error("Send error:", err);
+      res.status(500).json({ message: err.message || "Failed to send" });
     }
   });
 

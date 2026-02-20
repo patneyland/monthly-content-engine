@@ -94,12 +94,12 @@ export default function Posts() {
     mutationFn: async () => {
       if (!selectedPostId) return;
       await saveMutation.mutateAsync();
-      const res = await apiRequest("POST", `/api/posts/${selectedPostId}/send-to-loomly`);
+      const res = await apiRequest("POST", `/api/posts/${selectedPostId}/send`);
       return res.json();
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["/api/posts"] });
-      toast({ title: "Sent to Loomly", description: "Draft sent successfully." });
+      toast({ title: "Sent", description: "Draft sent to Social Media Manager." });
     },
     onError: (err: Error) => {
       toast({ title: "Error", description: err.message, variant: "destructive" });
@@ -219,9 +219,9 @@ export default function Posts() {
                     {saveMutation.isPending ? <Loader2 className="size-4 mr-2 animate-spin" /> : <Save className="size-4 mr-2" />}
                     Save
                   </Button>
-                  <Button data-testid="button-send-to-loomly" size="sm" onClick={() => sendMutation.mutate()} disabled={selectedPost.status === 'SENT' || sendMutation.isPending}>
+                  <Button data-testid="button-send-to-smm" size="sm" onClick={() => sendMutation.mutate()} disabled={selectedPost.status === 'SENT' || sendMutation.isPending}>
                     {sendMutation.isPending ? <Loader2 className="size-4 mr-2 animate-spin" /> : <Send className="size-4 mr-2" />}
-                    Send to Loomly
+                    Send to Social Media Manager
                   </Button>
                 </div>
               </div>
