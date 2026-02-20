@@ -31,20 +31,24 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import type { PostDraft, BrandVoice } from "@shared/schema";
 import { useState, useEffect } from "react";
+import { useBrand } from "@/lib/brandContext";
 
 export default function Posts() {
   const { toast } = useToast();
   const qc = useQueryClient();
+  const { activeBrandId, activeBrand } = useBrand();
 
   const { data: posts = [], isLoading } = useQuery<PostDraft[]>({
-    queryKey: ["/api/posts"],
+    queryKey: ["/api/posts", activeBrandId],
+    queryFn: async () => {
+      const res = await fetch(`/api/posts?brandId=${activeBrandId}`);
+      if (!res.ok) throw new Error("Failed to fetch posts");
+      return res.json();
+    },
+    enabled: !!activeBrandId,
   });
 
-  const { data: brandVoice } = useQuery<BrandVoice>({
-    queryKey: ["/api/brand-voice"],
-  });
-
-  const postStyles = (brandVoice?.postStyles as { name: string; description: string }[]) || [];
+  const postStyles = (activeBrand?.postStyles as { name: string; description: string }[]) || [];
 
   const [selectedPostId, setSelectedPostId] = useState<number | null>(null);
   const [editState, setEditState] = useState<{
@@ -110,7 +114,7 @@ export default function Posts() {
     mutationFn: async () => {
       if (!selectedPostId) return;
       await saveMutation.mutateAsync();
-      const res = await apiRequest("POST", `/api/posts/${selectedPostId}/regenerate`);
+      const res = await apiRequest("POST", `/api/posts/${selectedPostId}/regenerate`, { brandVoiceId: activeBrandId });
       return res.json();
     },
     onSuccess: (data) => {

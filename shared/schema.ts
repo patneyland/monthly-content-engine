@@ -4,7 +4,8 @@ import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
 export const brandVoice = pgTable("brand_voice", {
-  id: integer("id").primaryKey().default(1),
+  id: integer("id").primaryKey().generatedByDefaultAsIdentity(),
+  name: text("name").notNull().default("Default Brand"),
   mission: text("mission").notNull().default(""),
   audience: text("audience").notNull().default(""),
   tone: jsonb("tone").notNull().default(sql`'[]'::jsonb`).$type<string[]>(),
@@ -20,6 +21,7 @@ export const brandVoice = pgTable("brand_voice", {
 
 export const monthlyIntake = pgTable("monthly_intake", {
   id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+  brandVoiceId: integer("brand_voice_id").notNull(),
   transcriptText: text("transcript_text").notNull(),
   notes: text("notes").notNull().default(""),
   createdAt: timestamp("created_at").notNull().defaultNow(),
@@ -69,6 +71,7 @@ export const promptTemplates = pgTable("prompt_templates", {
 
 // Insert schemas
 export const insertBrandVoiceSchema = z.object({
+  name: z.string().min(1).optional(),
   mission: z.string().optional(),
   audience: z.string().optional(),
   tone: z.array(z.string()).optional(),
@@ -82,6 +85,7 @@ export const insertBrandVoiceSchema = z.object({
 });
 
 export const insertMonthlyIntakeSchema = z.object({
+  brandVoiceId: z.number(),
   transcriptText: z.string().min(1),
   notes: z.string().optional().default(""),
 });

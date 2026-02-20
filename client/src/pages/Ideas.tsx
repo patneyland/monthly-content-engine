@@ -9,14 +9,22 @@ import { useToast } from "@/hooks/use-toast";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import type { Idea } from "@shared/schema";
+import { useBrand } from "@/lib/brandContext";
 
 export default function Ideas() {
   const [, setLocation] = useLocation();
   const { toast } = useToast();
   const qc = useQueryClient();
+  const { activeBrandId } = useBrand();
 
   const { data: ideas = [], isLoading } = useQuery<Idea[]>({
-    queryKey: ["/api/ideas"],
+    queryKey: ["/api/ideas", activeBrandId],
+    queryFn: async () => {
+      const res = await fetch(`/api/ideas?brandId=${activeBrandId}`);
+      if (!res.ok) throw new Error("Failed to fetch ideas");
+      return res.json();
+    },
+    enabled: !!activeBrandId,
   });
 
   const toggleMutation = useMutation({
@@ -31,7 +39,7 @@ export default function Ideas() {
 
   const generateMutation = useMutation({
     mutationFn: async (ideaIds: number[]) => {
-      const res = await apiRequest("POST", "/api/generate-posts", { ideaIds });
+      const res = await apiRequest("POST", "/api/generate-posts", { ideaIds, brandVoiceId: activeBrandId });
       return res.json();
     },
     onSuccess: (data) => {

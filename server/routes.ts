@@ -17,22 +17,50 @@ export async function registerRoutes(
   app: Express
 ): Promise<Server> {
 
-  // ── Brand Voice ──
-  app.get("/api/brand-voice", async (_req, res) => {
-    const bv = await storage.getBrandVoice();
-    res.json(bv);
+  // ── Brands (list all) ──
+  app.get("/api/brands", async (_req, res) => {
+    const brands = await storage.getAllBrands();
+    res.json(brands);
   });
 
-  app.put("/api/brand-voice", async (req, res) => {
+  app.post("/api/brands", async (req, res) => {
     const parsed = insertBrandVoiceSchema.safeParse(req.body);
     if (!parsed.success) return res.status(400).json({ message: parsed.error.message });
-    const bv = await storage.upsertBrandVoice(parsed.data);
+    const brand = await storage.createBrandVoice(parsed.data);
+    res.json(brand);
+  });
+
+  // ── Brand Voice (single brand by id) ──
+  app.get("/api/brand-voice/:id", async (req, res) => {
+    const id = parseInt(req.params.id);
+    const bv = await storage.getBrandVoice(id);
+    if (!bv) return res.status(404).json({ message: "Brand not found" });
     res.json(bv);
   });
 
-  // ── Intakes ──
-  app.get("/api/intakes", async (_req, res) => {
-    const intakes = await storage.getIntakes();
+  app.put("/api/brand-voice/:id", async (req, res) => {
+    const id = parseInt(req.params.id);
+    const parsed = insertBrandVoiceSchema.safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ message: parsed.error.message });
+    const bv = await storage.updateBrandVoice(id, parsed.data);
+    res.json(bv);
+  });
+
+  app.delete("/api/brand-voice/:id", async (req, res) => {
+    const id = parseInt(req.params.id);
+    const brands = await storage.getAllBrands();
+    if (brands.length <= 1) {
+      return res.status(400).json({ message: "Cannot delete the last brand" });
+    }
+    await storage.deleteBrandVoice(id);
+    res.json({ success: true });
+  });
+
+  // ── Intakes (scoped by brand) ──
+  app.get("/api/intakes", async (req, res) => {
+    const brandId = parseInt(req.query.brandId as string);
+    if (!brandId) return res.status(400).json({ message: "brandId query param required" });
+    const intakes = await storage.getIntakes(brandId);
     res.json(intakes);
   });
 
@@ -43,9 +71,11 @@ export async function registerRoutes(
     res.json(intake);
   });
 
-  // ── Ideas ──
-  app.get("/api/ideas", async (_req, res) => {
-    const allIdeas = await storage.getAllIdeas();
+  // ── Ideas (scoped by brand) ──
+  app.get("/api/ideas", async (req, res) => {
+    const brandId = parseInt(req.query.brandId as string);
+    if (!brandId) return res.status(400).json({ message: "brandId query param required" });
+    const allIdeas = await storage.getIdeasByBrand(brandId);
     res.json(allIdeas);
   });
 
@@ -71,11 +101,13 @@ export async function registerRoutes(
   // ── Extract Ideas (LLM) ──
   app.post("/api/extract-ideas", async (req, res) => {
     try {
-      const { transcriptText, notes } = req.body;
+      const { transcriptText, notes, brandVoiceId } = req.body;
       if (!transcriptText) return res.status(400).json({ message: "Transcript text is required" });
+      if (!brandVoiceId) return res.status(400).json({ message: "brandVoiceId is required" });
 
-      const intake = await storage.createIntake({ transcriptText, notes: notes || "" });
-      const bv = await storage.getBrandVoice();
+      const intake = await storage.createIntake({ transcriptText, notes: notes || "", brandVoiceId });
+      const bv = await storage.getBrandVoice(brandVoiceId);
+      if (!bv) return res.status(404).json({ message: "Brand not found" });
       const prompts = await storage.getPromptTemplates();
       const extracted = await extractIdeas(transcriptText, notes || "", bv, prompts);
 
@@ -98,15 +130,17 @@ export async function registerRoutes(
   // ── Generate Posts (LLM) ──
   app.post("/api/generate-posts", async (req, res) => {
     try {
-      const { ideaIds } = req.body as { ideaIds: number[] };
+      const { ideaIds, brandVoiceId } = req.body as { ideaIds: number[]; brandVoiceId: number };
       if (!ideaIds || ideaIds.length === 0) return res.status(400).json({ message: "No idea IDs provided" });
+      if (!brandVoiceId) return res.status(400).json({ message: "brandVoiceId is required" });
 
-      const bv = await storage.getBrandVoice();
+      const bv = await storage.getBrandVoice(brandVoiceId);
+      if (!bv) return res.status(404).json({ message: "Brand not found" });
       const prompts = await storage.getPromptTemplates();
       const results: any[] = [];
 
       for (const ideaId of ideaIds) {
-        const allIdeas = await storage.getAllIdeas();
+        const allIdeas = await storage.getIdeasByBrand(brandVoiceId);
         const idea = allIdeas.find((i) => i.id === ideaId);
         if (!idea) continue;
 
@@ -134,9 +168,11 @@ export async function registerRoutes(
     }
   });
 
-  // ── Post Drafts ──
-  app.get("/api/posts", async (_req, res) => {
-    const drafts = await storage.getPostDrafts();
+  // ── Post Drafts (scoped by brand) ──
+  app.get("/api/posts", async (req, res) => {
+    const brandId = parseInt(req.query.brandId as string);
+    if (!brandId) return res.status(400).json({ message: "brandId query param required" });
+    const drafts = await storage.getPostDraftsByBrand(brandId);
     res.json(drafts);
   });
 
@@ -157,10 +193,12 @@ export async function registerRoutes(
   app.post("/api/posts/:id/regenerate", async (req, res) => {
     try {
       const id = parseInt(req.params.id);
+      const { brandVoiceId } = req.body;
       const draft = await storage.getPostDraft(id);
       if (!draft) return res.status(404).json({ message: "Post not found" });
 
-      const bv = await storage.getBrandVoice();
+      const bv = brandVoiceId ? await storage.getBrandVoice(brandVoiceId) : (await storage.getAllBrands())[0];
+      if (!bv) return res.status(404).json({ message: "Brand not found" });
       const prompts = await storage.getPromptTemplates();
       const generated = await regeneratePost(
         draft.caption,

@@ -8,6 +8,7 @@ import { UploadCloud, FileText, ArrowRight, Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
+import { useBrand } from "@/lib/brandContext";
 
 export default function Ingest() {
   const [notes, setNotes] = useState("");
@@ -16,6 +17,7 @@ export default function Ingest() {
   const [, setLocation] = useLocation();
   const { toast } = useToast();
   const qc = useQueryClient();
+  const { activeBrandId } = useBrand();
 
   const extractMutation = useMutation({
     mutationFn: async () => {
@@ -23,7 +25,7 @@ export default function Ingest() {
       if (file && !text) {
         text = await file.text();
       }
-      const res = await apiRequest("POST", "/api/extract-ideas", { transcriptText: text, notes });
+      const res = await apiRequest("POST", "/api/extract-ideas", { transcriptText: text, notes, brandVoiceId: activeBrandId });
       return res.json();
     },
     onSuccess: (data) => {
@@ -131,7 +133,7 @@ export default function Ingest() {
             data-testid="button-extract-ideas"
             size="lg" 
             onClick={handleExtract} 
-            disabled={extractMutation.isPending}
+            disabled={extractMutation.isPending || !activeBrandId}
             className="group px-8 text-base h-12"
           >
             {extractMutation.isPending ? (

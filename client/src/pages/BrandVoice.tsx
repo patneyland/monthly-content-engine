@@ -12,16 +12,25 @@ import { useToast } from "@/hooks/use-toast";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import type { BrandVoice as BrandVoiceType } from "@shared/schema";
+import { useBrand } from "@/lib/brandContext";
 
 export default function BrandVoice() {
   const { toast } = useToast();
   const qc = useQueryClient();
+  const { activeBrandId } = useBrand();
 
   const { data: serverVoice, isLoading } = useQuery<BrandVoiceType>({
-    queryKey: ["/api/brand-voice"],
+    queryKey: ["/api/brand-voice", activeBrandId],
+    queryFn: async () => {
+      const res = await fetch(`/api/brand-voice/${activeBrandId}`);
+      if (!res.ok) throw new Error("Failed to fetch brand voice");
+      return res.json();
+    },
+    enabled: !!activeBrandId,
   });
 
   const [voice, setVoice] = useState<{
+    name: string;
     mission: string;
     audience: string;
     tone: string[];
@@ -33,6 +42,7 @@ export default function BrandVoice() {
     hashtagRules: string;
     examples: string[];
   }>({
+    name: "",
     mission: "",
     audience: "",
     tone: [],
@@ -48,6 +58,7 @@ export default function BrandVoice() {
   useEffect(() => {
     if (serverVoice) {
       setVoice({
+        name: serverVoice.name,
         mission: serverVoice.mission,
         audience: serverVoice.audience,
         tone: serverVoice.tone as string[],
@@ -64,11 +75,12 @@ export default function BrandVoice() {
 
   const saveMutation = useMutation({
     mutationFn: async () => {
-      const res = await apiRequest("PUT", "/api/brand-voice", voice);
+      const res = await apiRequest("PUT", `/api/brand-voice/${activeBrandId}`, voice);
       return res.json();
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["/api/brand-voice"] });
+      qc.invalidateQueries({ queryKey: ["/api/brands"] });
       toast({ title: "Brand Voice Updated", description: "Your brand guidelines have been saved." });
     },
     onError: (err: Error) => {
@@ -104,7 +116,7 @@ export default function BrandVoice() {
         <div className="flex items-center justify-between">
           <div>
             <h1 data-testid="text-page-title" className="text-3xl font-bold tracking-tight text-foreground">Brand Voice</h1>
-            <p className="text-muted-foreground mt-2 text-lg">Define how the AI should sound when writing your content.</p>
+            <p className="text-muted-foreground mt-2 text-lg">Define how the AI should sound when writing content for <strong>{voice.name}</strong>.</p>
           </div>
           <Button data-testid="button-save-brand-voice" onClick={() => saveMutation.mutate()} size="lg" disabled={saveMutation.isPending}>
             {saveMutation.isPending ? <Loader2 className="size-4 mr-2 animate-spin" /> : <Save className="size-4 mr-2" />}
@@ -121,6 +133,21 @@ export default function BrandVoice() {
           </TabsList>
 
           <TabsContent value="overview" className="space-y-6">
+            <Card>
+              <CardHeader>
+                <CardTitle>Brand Name</CardTitle>
+                <CardDescription>The name used to identify this brand/client.</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <Input
+                  data-testid="input-brand-name"
+                  value={voice.name}
+                  onChange={(e) => setVoice({...voice, name: e.target.value})}
+                  className="max-w-md"
+                />
+              </CardContent>
+            </Card>
+
             <Card>
               <CardHeader>
                 <CardTitle>Mission & Audience</CardTitle>
@@ -162,7 +189,7 @@ export default function BrandVoice() {
                     {voice.tone.map(t => (
                       <Badge key={t} variant="secondary" className="px-3 py-1 text-sm font-normal">
                         {t}
-                        <button onClick={() => removeTone(t)} className="ml-2 hover:text-destructive">
+                        <button data-testid={`button-remove-tone-${t}`} onClick={() => removeTone(t)} className="ml-2 hover:text-destructive">
                           <X className="size-3" />
                         </button>
                       </Badge>
@@ -196,6 +223,7 @@ export default function BrandVoice() {
                      <div className="flex items-center justify-between">
                        <Label>Example {i + 1}</Label>
                        <button
+                         data-testid={`button-remove-example-${i}`}
                          onClick={() => setVoice({ ...voice, examples: voice.examples.filter((_, idx) => idx !== i) })}
                          className="text-muted-foreground hover:text-destructive"
                        >
@@ -245,7 +273,7 @@ export default function BrandVoice() {
                             setVoice({...voice, doRules: newRules});
                           }}
                         />
-                        <button onClick={() => setVoice({ ...voice, doRules: voice.doRules.filter((_, idx) => idx !== i) })} className="text-muted-foreground hover:text-destructive shrink-0">
+                        <button data-testid={`button-remove-do-rule-${i}`} onClick={() => setVoice({ ...voice, doRules: voice.doRules.filter((_, idx) => idx !== i) })} className="text-muted-foreground hover:text-destructive shrink-0">
                           <X className="size-3" />
                         </button>
                       </li>
@@ -280,7 +308,7 @@ export default function BrandVoice() {
                             setVoice({...voice, dontRules: newRules});
                           }}
                         />
-                        <button onClick={() => setVoice({ ...voice, dontRules: voice.dontRules.filter((_, idx) => idx !== i) })} className="text-muted-foreground hover:text-destructive shrink-0">
+                        <button data-testid={`button-remove-dont-rule-${i}`} onClick={() => setVoice({ ...voice, dontRules: voice.dontRules.filter((_, idx) => idx !== i) })} className="text-muted-foreground hover:text-destructive shrink-0">
                           <X className="size-3" />
                         </button>
                       </li>
@@ -308,7 +336,7 @@ export default function BrandVoice() {
                   {voice.bannedPhrases.map((phrase, i) => (
                     <Badge key={i} variant="destructive" className="px-3 py-1 text-sm font-normal">
                       {phrase}
-                      <button onClick={() => setVoice({ ...voice, bannedPhrases: voice.bannedPhrases.filter((_, idx) => idx !== i) })} className="ml-2">
+                      <button data-testid={`button-remove-banned-${i}`} onClick={() => setVoice({ ...voice, bannedPhrases: voice.bannedPhrases.filter((_, idx) => idx !== i) })} className="ml-2">
                         <X className="size-3" />
                       </button>
                     </Badge>
@@ -361,6 +389,7 @@ export default function BrandVoice() {
                 {voice.postStyles.map((style, i) => (
                   <Card key={i} className="relative group">
                     <button 
+                      data-testid={`button-remove-style-${i}`}
                       onClick={() => removeStyle(style.name)}
                       className="absolute top-4 right-4 text-muted-foreground hover:text-destructive opacity-0 group-hover:opacity-100 transition-opacity"
                     >

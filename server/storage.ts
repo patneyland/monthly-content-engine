@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { db } from "./db";
 import {
   brandVoice,
@@ -22,21 +22,24 @@ import {
 } from "@shared/schema";
 
 export interface IStorage {
-  getBrandVoice(): Promise<BrandVoice>;
-  upsertBrandVoice(data: InsertBrandVoice): Promise<BrandVoice>;
+  getAllBrands(): Promise<BrandVoice[]>;
+  getBrandVoice(id: number): Promise<BrandVoice | undefined>;
+  createBrandVoice(data: InsertBrandVoice): Promise<BrandVoice>;
+  updateBrandVoice(id: number, data: InsertBrandVoice): Promise<BrandVoice>;
+  deleteBrandVoice(id: number): Promise<void>;
 
   createIntake(data: InsertMonthlyIntake): Promise<MonthlyIntake>;
-  getIntakes(): Promise<MonthlyIntake[]>;
+  getIntakes(brandVoiceId: number): Promise<MonthlyIntake[]>;
   getIntake(id: number): Promise<MonthlyIntake | undefined>;
 
   createIdea(data: InsertIdea): Promise<Idea>;
   createIdeas(data: InsertIdea[]): Promise<Idea[]>;
   getIdeasByIntake(intakeId: number): Promise<Idea[]>;
-  getAllIdeas(): Promise<Idea[]>;
+  getIdeasByBrand(brandVoiceId: number): Promise<Idea[]>;
   updateIdea(id: number, data: Partial<InsertIdea>): Promise<Idea>;
 
   createPostDraft(data: InsertPostDraft): Promise<PostDraft>;
-  getPostDrafts(): Promise<PostDraft[]>;
+  getPostDraftsByBrand(brandVoiceId: number): Promise<PostDraft[]>;
   getPostDraft(id: number): Promise<PostDraft | undefined>;
   updatePostDraft(id: number, data: Partial<InsertPostDraft & { status: string; loomlyPostId: string | null; loomlyUrl: string | null }>): Promise<PostDraft>;
 
@@ -50,23 +53,56 @@ export interface IStorage {
 }
 
 export class DatabaseStorage implements IStorage {
-  async getBrandVoice(): Promise<BrandVoice> {
-    const [row] = await db.select().from(brandVoice).limit(1);
-    if (!row) {
-      const [created] = await db.insert(brandVoice).values({ id: 1 }).returning();
-      return created;
-    }
+  async getAllBrands(): Promise<BrandVoice[]> {
+    return db.select().from(brandVoice).orderBy(brandVoice.id);
+  }
+
+  async getBrandVoice(id: number): Promise<BrandVoice | undefined> {
+    const [row] = await db.select().from(brandVoice).where(eq(brandVoice.id, id));
     return row;
   }
 
-  async upsertBrandVoice(data: InsertBrandVoice): Promise<BrandVoice> {
-    const existing = await this.getBrandVoice();
+  async createBrandVoice(data: InsertBrandVoice): Promise<BrandVoice> {
+    const [row] = await db.insert(brandVoice).values({
+      name: data.name || "New Brand",
+      mission: data.mission || "",
+      audience: data.audience || "",
+      tone: data.tone || [],
+      postStyles: data.postStyles || [],
+      doRules: data.doRules || [],
+      dontRules: data.dontRules || [],
+      bannedPhrases: data.bannedPhrases || [],
+      ctaStyle: data.ctaStyle || "",
+      hashtagRules: data.hashtagRules || "",
+      examples: data.examples || [],
+    }).returning();
+    return row;
+  }
+
+  async updateBrandVoice(id: number, data: InsertBrandVoice): Promise<BrandVoice> {
     const [updated] = await db
       .update(brandVoice)
       .set({ ...data, updatedAt: new Date() })
-      .where(eq(brandVoice.id, existing.id))
+      .where(eq(brandVoice.id, id))
       .returning();
     return updated;
+  }
+
+  async deleteBrandVoice(id: number): Promise<void> {
+    await db.transaction(async (tx) => {
+      const intakes = await tx.select().from(monthlyIntake).where(eq(monthlyIntake.brandVoiceId, id));
+      const intakeIds = intakes.map(i => i.id);
+      if (intakeIds.length > 0) {
+        const ideasList = await tx.select().from(ideas).where(inArray(ideas.monthlyIntakeId, intakeIds));
+        const ideaIds = ideasList.map(i => i.id);
+        if (ideaIds.length > 0) {
+          await tx.delete(postDrafts).where(inArray(postDrafts.ideaId, ideaIds));
+          await tx.delete(ideas).where(inArray(ideas.id, ideaIds));
+        }
+        await tx.delete(monthlyIntake).where(inArray(monthlyIntake.id, intakeIds));
+      }
+      await tx.delete(brandVoice).where(eq(brandVoice.id, id));
+    });
   }
 
   async createIntake(data: InsertMonthlyIntake): Promise<MonthlyIntake> {
@@ -74,8 +110,10 @@ export class DatabaseStorage implements IStorage {
     return row;
   }
 
-  async getIntakes(): Promise<MonthlyIntake[]> {
-    return db.select().from(monthlyIntake).orderBy(monthlyIntake.createdAt);
+  async getIntakes(brandVoiceId: number): Promise<MonthlyIntake[]> {
+    return db.select().from(monthlyIntake)
+      .where(eq(monthlyIntake.brandVoiceId, brandVoiceId))
+      .orderBy(monthlyIntake.createdAt);
   }
 
   async getIntake(id: number): Promise<MonthlyIntake | undefined> {
@@ -97,8 +135,13 @@ export class DatabaseStorage implements IStorage {
     return db.select().from(ideas).where(eq(ideas.monthlyIntakeId, intakeId));
   }
 
-  async getAllIdeas(): Promise<Idea[]> {
-    return db.select().from(ideas).orderBy(ideas.createdAt);
+  async getIdeasByBrand(brandVoiceId: number): Promise<Idea[]> {
+    const intakes = await this.getIntakes(brandVoiceId);
+    const intakeIds = intakes.map(i => i.id);
+    if (intakeIds.length === 0) return [];
+    return db.select().from(ideas)
+      .where(inArray(ideas.monthlyIntakeId, intakeIds))
+      .orderBy(ideas.createdAt);
   }
 
   async updateIdea(id: number, data: Partial<InsertIdea>): Promise<Idea> {
@@ -111,8 +154,13 @@ export class DatabaseStorage implements IStorage {
     return row;
   }
 
-  async getPostDrafts(): Promise<PostDraft[]> {
-    return db.select().from(postDrafts).orderBy(postDrafts.updatedAt);
+  async getPostDraftsByBrand(brandVoiceId: number): Promise<PostDraft[]> {
+    const ideasList = await this.getIdeasByBrand(brandVoiceId);
+    const ideaIds = ideasList.map(i => i.id);
+    if (ideaIds.length === 0) return [];
+    return db.select().from(postDrafts)
+      .where(inArray(postDrafts.ideaId, ideaIds))
+      .orderBy(postDrafts.updatedAt);
   }
 
   async getPostDraft(id: number): Promise<PostDraft | undefined> {
@@ -168,9 +216,10 @@ export class DatabaseStorage implements IStorage {
   }
 
   async seed(): Promise<void> {
-    const bv = await this.getBrandVoice();
-    if (bv.mission === "") {
-      await this.upsertBrandVoice({
+    const brands = await this.getAllBrands();
+    if (brands.length === 0) {
+      await this.createBrandVoice({
+        name: "Default Brand",
         mission: "To empower solo founders to build sustainable businesses without burnout.",
         audience: "Early-stage SaaS founders, indie hackers, and creative entrepreneurs.",
         tone: ["Professional", "Direct", "Empathetic"],
