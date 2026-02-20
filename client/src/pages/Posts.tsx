@@ -10,10 +10,8 @@ import {
   RefreshCw, 
   Save, 
   Image as ImageIcon, 
-  Hash, 
   CheckCircle2, 
   Clock,
-  Plus,
   Type,
   Loader2,
   Inbox
@@ -56,8 +54,7 @@ export default function Posts() {
     instructions: string;
     style: string;
     artworkHeading: string;
-    hashtags: string[];
-  }>({ caption: "", instructions: "", style: "", artworkHeading: "", hashtags: [] });
+  }>({ caption: "", instructions: "", style: "", artworkHeading: "" });
 
   const selectedPost = posts.find(p => p.id === selectedPostId);
 
@@ -74,7 +71,6 @@ export default function Posts() {
         instructions: selectedPost.instructions,
         style: selectedPost.style,
         artworkHeading: selectedPost.artworkHeading,
-        hashtags: selectedPost.hashtags as string[],
       });
     }
   }, [selectedPost?.id]);
@@ -125,7 +121,6 @@ export default function Posts() {
           instructions: editState.instructions,
           style: editState.style,
           artworkHeading: data.artworkHeading,
-          hashtags: data.hashtags as string[],
         });
       }
       toast({ title: "Regenerated", description: "A new draft has been generated." });
@@ -257,23 +252,6 @@ export default function Posts() {
                     </div>
                   </div>
 
-                  <div className="space-y-2">
-                     <label className="text-sm font-medium text-muted-foreground uppercase tracking-wider flex items-center gap-2">
-                        <Hash className="size-3" /> Hashtags
-                     </label>
-                     <div className="flex flex-wrap gap-2 p-3 bg-muted/20 rounded-md border border-muted/50 min-h-[60px]">
-                        {editState.hashtags.map((tag, i) => (
-                          <Badge key={i} variant="secondary" className="text-xs hover:bg-secondary/80 cursor-pointer" onClick={() => {
-                            setEditState({ ...editState, hashtags: editState.hashtags.filter((_, idx) => idx !== i) });
-                          }}>
-                            {tag}
-                          </Badge>
-                        ))}
-                        <Button variant="ghost" size="icon" className="h-5 w-5 rounded-full ml-1">
-                          <Plus className="size-3" />
-                        </Button>
-                     </div>
-                  </div>
                 </div>
 
                 <div className="w-72 bg-muted/5 p-6 space-y-6 overflow-y-auto shrink-0">
