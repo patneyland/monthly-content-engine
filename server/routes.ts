@@ -98,6 +98,31 @@ export async function registerRoutes(
     res.json(idea);
   });
 
+  app.post("/api/ideas/manual", async (req, res) => {
+    try {
+      const { title, description, brandVoiceId, postStyle } = req.body;
+      if (!title || !brandVoiceId) return res.status(400).json({ message: "title and brandVoiceId are required" });
+      const intakes = await storage.getIntakes(brandVoiceId);
+      let intakeId: number;
+      if (intakes.length > 0) {
+        intakeId = intakes[intakes.length - 1].id;
+      } else {
+        const newIntake = await storage.createIntake({ brandVoiceId, transcriptText: "(manual ideas)", notes: "" });
+        intakeId = newIntake.id;
+      }
+      const idea = await storage.createIdea({
+        monthlyIntakeId: intakeId,
+        title,
+        description: description || "",
+        included: true,
+        postStyle: postStyle || null,
+      });
+      res.json(idea);
+    } catch (err: any) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
   // ── Extract Ideas (LLM) ──
   app.post("/api/extract-ideas", async (req, res) => {
     try {

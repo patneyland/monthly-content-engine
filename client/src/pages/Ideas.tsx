@@ -1,10 +1,21 @@
+import { useState } from "react";
 import { useLocation } from "wouter";
 import Layout from "@/components/Layout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
-import { Sparkles, ArrowRight, Loader2, Inbox, ChevronDown } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from "@/components/ui/dialog";
+import { Sparkles, ArrowRight, Loader2, Inbox, ChevronDown, Plus } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
@@ -16,6 +27,10 @@ export default function Ideas() {
   const { toast } = useToast();
   const qc = useQueryClient();
   const { activeBrandId, activeBrand } = useBrand();
+  const [addDialogOpen, setAddDialogOpen] = useState(false);
+  const [newTitle, setNewTitle] = useState("");
+  const [newDescription, setNewDescription] = useState("");
+  const [newPostStyle, setNewPostStyle] = useState("");
 
   const postStyles = activeBrand?.postStyles ?? [];
 
@@ -75,6 +90,24 @@ export default function Ideas() {
     },
   });
 
+  const addIdeaMutation = useMutation({
+    mutationFn: async (data: { title: string; description: string; brandVoiceId: number; postStyle?: string }) => {
+      const res = await apiRequest("POST", "/api/ideas/manual", data);
+      return res.json();
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["/api/ideas", activeBrandId] });
+      toast({ title: "Idea Added", description: "Your new content idea has been added." });
+      setAddDialogOpen(false);
+      setNewTitle("");
+      setNewDescription("");
+      setNewPostStyle("");
+    },
+    onError: (err: Error) => {
+      toast({ title: "Error", description: err.message, variant: "destructive" });
+    },
+  });
+
   const generateMutation = useMutation({
     mutationFn: async (ideaIds: number[]) => {
       const res = await apiRequest("POST", "/api/generate-posts", { ideaIds, brandVoiceId: activeBrandId });
@@ -107,6 +140,19 @@ export default function Ideas() {
     generateMutation.mutate(selectedIds);
   };
 
+  const handleAddIdea = () => {
+    if (!newTitle.trim()) {
+      toast({ title: "Title required", description: "Please enter a title for your idea.", variant: "destructive" });
+      return;
+    }
+    addIdeaMutation.mutate({
+      title: newTitle.trim(),
+      description: newDescription.trim(),
+      brandVoiceId: activeBrandId!,
+      postStyle: newPostStyle || undefined,
+    });
+  };
+
   if (isLoading) {
     return (
       <Layout>
@@ -125,6 +171,15 @@ export default function Ideas() {
             <h1 data-testid="text-page-title" className="text-3xl font-bold tracking-tight text-foreground">Review Ideas</h1>
             <p className="text-muted-foreground mt-2 text-lg">Select the best concepts to turn into LinkedIn posts.</p>
           </div>
+          <Button
+            data-testid="button-add-idea"
+            onClick={() => setAddDialogOpen(true)}
+            variant="outline"
+            className="shrink-0"
+          >
+            <Plus className="mr-2 h-4 w-4" />
+            Add Idea
+          </Button>
         </div>
 
         {ideas.length === 0 ? (
@@ -132,8 +187,14 @@ export default function Ideas() {
             <CardContent className="flex flex-col items-center justify-center py-16 text-center">
               <Inbox className="size-12 text-muted-foreground mb-4" />
               <h3 className="font-semibold text-lg mb-2">No ideas yet</h3>
-              <p className="text-muted-foreground mb-4">Upload a transcript on the Ingest page to extract ideas.</p>
-              <Button data-testid="button-go-to-ingest" onClick={() => setLocation("/")}>Go to Ingest</Button>
+              <p className="text-muted-foreground mb-4">Upload a transcript on the Ingest page to extract ideas, or add one manually.</p>
+              <div className="flex gap-3">
+                <Button data-testid="button-go-to-ingest" onClick={() => setLocation("/")}>Go to Ingest</Button>
+                <Button data-testid="button-add-idea-empty" variant="outline" onClick={() => setAddDialogOpen(true)}>
+                  <Plus className="mr-2 h-4 w-4" />
+                  Add Idea
+                </Button>
+              </div>
             </CardContent>
           </Card>
         ) : (
@@ -223,6 +284,82 @@ export default function Ideas() {
           </>
         )}
       </div>
+
+      <Dialog open={addDialogOpen} onOpenChange={setAddDialogOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Add Content Idea</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-2">
+            <div className="space-y-2">
+              <Label htmlFor="idea-title">Title</Label>
+              <Input
+                id="idea-title"
+                data-testid="input-idea-title"
+                placeholder="e.g. Why AI changes everything for small teams"
+                value={newTitle}
+                onChange={(e) => setNewTitle(e.target.value)}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="idea-description">Description</Label>
+              <Textarea
+                id="idea-description"
+                data-testid="input-idea-description"
+                placeholder="A brief summary of the idea..."
+                rows={3}
+                value={newDescription}
+                onChange={(e) => setNewDescription(e.target.value)}
+              />
+            </div>
+            {postStyles.length > 0 && (
+              <div className="space-y-2">
+                <Label htmlFor="idea-post-style">Post Type</Label>
+                <div className="relative">
+                  <select
+                    id="idea-post-style"
+                    data-testid="select-idea-post-style"
+                    value={newPostStyle}
+                    onChange={(e) => setNewPostStyle(e.target.value)}
+                    className="w-full appearance-none rounded-md border border-input bg-background px-3 py-2 pr-8 text-sm ring-offset-background focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
+                  >
+                    <option value="">Select a post type...</option>
+                    {postStyles.map((style) => (
+                      <option key={style.name} value={style.name}>
+                        {style.name}
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDown className="absolute right-2.5 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none" />
+                </div>
+              </div>
+            )}
+          </div>
+          <DialogFooter>
+            <Button
+              data-testid="button-cancel-add-idea"
+              variant="outline"
+              onClick={() => setAddDialogOpen(false)}
+            >
+              Cancel
+            </Button>
+            <Button
+              data-testid="button-save-idea"
+              onClick={handleAddIdea}
+              disabled={addIdeaMutation.isPending}
+            >
+              {addIdeaMutation.isPending ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  Adding...
+                </>
+              ) : (
+                "Add Idea"
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </Layout>
   );
 }
