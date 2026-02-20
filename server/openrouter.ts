@@ -71,7 +71,7 @@ export async function extractIdeas(
 
   const messages = [
     { role: "system", content: systemPrompt },
-    { role: "user", content: `TRANSCRIPT:\n${transcript}\n\nNOTES:\n${notes || "None provided."}` },
+    { role: "user", content: `TRANSCRIPT:\n${transcript}\n\nNOTES:\n${notes || "None provided."}\n\nRespond in json format.` },
   ];
 
   const raw = await callOpenRouter(messages);
@@ -100,7 +100,7 @@ export async function generatePost(
 
   const messages = [
     { role: "system", content: systemPrompt },
-    { role: "user", content: `IDEA TITLE: ${ideaTitle}\nIDEA DESCRIPTION: ${ideaDescription}\n\nADDITIONAL INSTRUCTIONS: ${instructions || "None."}` },
+    { role: "user", content: `IDEA TITLE: ${ideaTitle}\nIDEA DESCRIPTION: ${ideaDescription}\n\nADDITIONAL INSTRUCTIONS: ${instructions || "None."}\n\nRespond in json format.` },
   ];
 
   const raw = await callOpenRouter(messages);
@@ -128,7 +128,7 @@ export async function regeneratePost(
 
   const messages = [
     { role: "system", content: systemPrompt },
-    { role: "user", content: `CURRENT DRAFT:\n${currentCaption}\n\nIDEA TITLE: ${ideaTitle}\n\nADDITIONAL INSTRUCTIONS: ${instructions || "None."}` },
+    { role: "user", content: `CURRENT DRAFT:\n${currentCaption}\n\nIDEA TITLE: ${ideaTitle}\n\nADDITIONAL INSTRUCTIONS: ${instructions || "None."}\n\nRespond in json format.` },
   ];
 
   const raw = await callOpenRouter(messages);
@@ -138,7 +138,7 @@ export async function regeneratePost(
 export async function testLLMConnection(): Promise<{ success: boolean; message: string }> {
   try {
     const messages = [
-      { role: "user", content: "Reply with exactly: {\"status\": \"connected\"}" },
+      { role: "user", content: "Reply with a short json object: {\"status\": \"connected\"}" },
     ];
     const raw = await callOpenRouter(messages);
     JSON.parse(raw);
