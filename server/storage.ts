@@ -75,6 +75,9 @@ export class DatabaseStorage implements IStorage {
       ctaStyle: data.ctaStyle || "",
       hashtagRules: data.hashtagRules || "",
       examples: data.examples || [],
+      overviewText: data.overviewText || "",
+      writingStyleText: data.writingStyleText || "",
+      strictRulesText: data.strictRulesText || "",
     }).returning();
     return row;
   }

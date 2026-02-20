@@ -16,6 +16,9 @@ export const brandVoice = pgTable("brand_voice", {
   ctaStyle: text("cta_style").notNull().default(""),
   hashtagRules: text("hashtag_rules").notNull().default(""),
   examples: jsonb("examples").notNull().default(sql`'[]'::jsonb`).$type<string[]>(),
+  overviewText: text("overview_text").notNull().default(""),
+  writingStyleText: text("writing_style_text").notNull().default(""),
+  strictRulesText: text("strict_rules_text").notNull().default(""),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
 
@@ -83,6 +86,9 @@ export const insertBrandVoiceSchema = z.object({
   ctaStyle: z.string().optional(),
   hashtagRules: z.string().optional(),
   examples: z.array(z.string()).optional(),
+  overviewText: z.string().optional(),
+  writingStyleText: z.string().optional(),
+  strictRulesText: z.string().optional(),
 });
 
 export const insertMonthlyIntakeSchema = z.object({

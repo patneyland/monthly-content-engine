@@ -38,20 +38,40 @@ async function callOpenRouter(messages: { role: string; content: string }[], jso
 }
 
 export function buildBrandContext(bv: BrandVoice): string {
-  return `
-BRAND VOICE GUIDELINES:
-Mission: ${bv.mission}
-Audience: ${bv.audience}
-Tone: ${(bv.tone as string[]).join(", ")}
-Do: ${(bv.doRules as string[]).join("; ")}
-Don't: ${(bv.dontRules as string[]).join("; ")}
-Banned phrases: ${(bv.bannedPhrases as string[]).join(", ")}
-CTA style: ${bv.ctaStyle}
-Hashtag rules: ${bv.hashtagRules}
+  const sections: string[] = [];
 
-Example posts to emulate:
-${(bv.examples as string[]).map((ex, i) => `--- Example ${i + 1} ---\n${ex}`).join("\n\n")}
-`.trim();
+  if (bv.overviewText) {
+    sections.push(`OVERVIEW:\n${bv.overviewText}`);
+  } else {
+    if (bv.mission) sections.push(`Mission: ${bv.mission}`);
+    if (bv.audience) sections.push(`Audience: ${bv.audience}`);
+  }
+
+  if (bv.writingStyleText) {
+    sections.push(`WRITING STYLE:\n${bv.writingStyleText}`);
+  } else {
+    const tone = bv.tone as string[];
+    if (tone.length) sections.push(`Tone: ${tone.join(", ")}`);
+    const examples = bv.examples as string[];
+    if (examples.length) {
+      sections.push(`Example posts to emulate:\n${examples.map((ex, i) => `--- Example ${i + 1} ---\n${ex}`).join("\n\n")}`);
+    }
+  }
+
+  if (bv.strictRulesText) {
+    sections.push(`STRICT RULES:\n${bv.strictRulesText}`);
+  } else {
+    const doRules = bv.doRules as string[];
+    const dontRules = bv.dontRules as string[];
+    const banned = bv.bannedPhrases as string[];
+    if (doRules.length) sections.push(`Do: ${doRules.join("; ")}`);
+    if (dontRules.length) sections.push(`Don't: ${dontRules.join("; ")}`);
+    if (banned.length) sections.push(`Banned phrases: ${banned.join(", ")}`);
+    if (bv.ctaStyle) sections.push(`CTA style: ${bv.ctaStyle}`);
+    if (bv.hashtagRules) sections.push(`Hashtag rules: ${bv.hashtagRules}`);
+  }
+
+  return `BRAND VOICE GUIDELINES:\n${sections.join("\n\n")}`;
 }
 
 function resolvePrompt(template: string, bv: BrandVoice, styleInfo?: { name: string; description: string } | null): string {
