@@ -6,6 +6,7 @@ import {
   ideas,
   postDrafts,
   integrationSettings,
+  promptTemplates,
   type BrandVoice,
   type InsertBrandVoice,
   type MonthlyIntake,
@@ -16,6 +17,8 @@ import {
   type InsertPostDraft,
   type IntegrationSettings,
   type InsertIntegrationSettings,
+  type PromptTemplates,
+  type InsertPromptTemplates,
 } from "@shared/schema";
 
 export interface IStorage {
@@ -39,6 +42,9 @@ export interface IStorage {
 
   getIntegrationSettings(): Promise<IntegrationSettings>;
   upsertIntegrationSettings(data: InsertIntegrationSettings): Promise<IntegrationSettings>;
+
+  getPromptTemplates(): Promise<PromptTemplates>;
+  upsertPromptTemplates(data: InsertPromptTemplates): Promise<PromptTemplates>;
 
   seed(): Promise<void>;
 }
@@ -142,6 +148,25 @@ export class DatabaseStorage implements IStorage {
     return updated;
   }
 
+  async getPromptTemplates(): Promise<PromptTemplates> {
+    const [row] = await db.select().from(promptTemplates).limit(1);
+    if (!row) {
+      const [created] = await db.insert(promptTemplates).values({ id: 1 }).returning();
+      return created;
+    }
+    return row;
+  }
+
+  async upsertPromptTemplates(data: InsertPromptTemplates): Promise<PromptTemplates> {
+    const existing = await this.getPromptTemplates();
+    const [updated] = await db
+      .update(promptTemplates)
+      .set({ ...data, updatedAt: new Date() })
+      .where(eq(promptTemplates.id, existing.id))
+      .returning();
+    return updated;
+  }
+
   async seed(): Promise<void> {
     const bv = await this.getBrandVoice();
     if (bv.mission === "") {
@@ -164,6 +189,44 @@ export class DatabaseStorage implements IStorage {
           "I used to think working 80 hours a week was a badge of honor.\n\nI was wrong.\n\nHere's what happened when I cut my hours in half...",
           "The best marketing strategy isn't ads. It's building a product people actually want.\n\nStop shouting. Start listening.",
         ],
+      });
+    }
+
+    const pt = await this.getPromptTemplates();
+    if (pt.ideaExtractionPrompt === "") {
+      await this.upsertPromptTemplates({
+        ideaExtractionPrompt: `You are a LinkedIn content strategist. Extract post ideas from a monthly call transcript.
+
+{{BRAND_CONTEXT}}
+
+Return a JSON object with an "ideas" array. Each idea should have "title" (short, catchy) and "description" (1-2 sentences explaining the angle).
+Generate 8-12 ideas. Mix formats: contrarian take, short story, list post, tip post, behind-the-scenes, myth-busting.
+All ideas must be relevant to the transcript and notes provided.`,
+        postGenerationPrompt: `You are a LinkedIn ghostwriter. Write a post draft based on the idea provided.
+
+{{BRAND_CONTEXT}}
+
+{{POST_STYLE}}
+
+Rules:
+- LinkedIn-native formatting (short paras, whitespace)
+- Never say "As an AI"
+- Avoid jargon
+- Keep within ~900-1,400 characters
+- Max 8 hashtags
+- End with a light CTA question where appropriate
+- Style must be consistent with the example posts (mimic cadence + tone)
+
+Return a JSON object with: "caption" (string), "hashtags" (array of strings with # prefix), "artworkHeading" (short text for image overlay), "designerNotes" (array of 2-3 design direction bullets).`,
+        postRegenerationPrompt: `You are a LinkedIn ghostwriter. Rewrite and improve the following post draft.
+
+{{BRAND_CONTEXT}}
+
+{{POST_STYLE}}
+
+Goals: Improve clarity, reduce AI-ness, keep brand voice. Make it sound more human and authentic.
+
+Return a JSON object with: "caption" (string), "hashtags" (array of strings with # prefix), "artworkHeading" (short text for image overlay), "designerNotes" (array of 2-3 design direction bullets).`,
       });
     }
   }

@@ -7,6 +7,7 @@ import {
   insertIdeaSchema,
   insertPostDraftSchema,
   insertIntegrationSettingsSchema,
+  insertPromptTemplatesSchema,
 } from "@shared/schema";
 import { extractIdeas, generatePost, regeneratePost, testLLMConnection } from "./openrouter";
 import { z } from "zod";
@@ -75,7 +76,8 @@ export async function registerRoutes(
 
       const intake = await storage.createIntake({ transcriptText, notes: notes || "" });
       const bv = await storage.getBrandVoice();
-      const extracted = await extractIdeas(transcriptText, notes || "", bv);
+      const prompts = await storage.getPromptTemplates();
+      const extracted = await extractIdeas(transcriptText, notes || "", bv, prompts);
 
       const ideaRecords = await storage.createIdeas(
         extracted.map((idea) => ({
@@ -100,6 +102,7 @@ export async function registerRoutes(
       if (!ideaIds || ideaIds.length === 0) return res.status(400).json({ message: "No idea IDs provided" });
 
       const bv = await storage.getBrandVoice();
+      const prompts = await storage.getPromptTemplates();
       const results: any[] = [];
 
       for (const ideaId of ideaIds) {
@@ -107,7 +110,7 @@ export async function registerRoutes(
         const idea = allIdeas.find((i) => i.id === ideaId);
         if (!idea) continue;
 
-        const generated = await generatePost(idea.title, idea.description, "", "", bv);
+        const generated = await generatePost(idea.title, idea.description, "", "", bv, prompts);
 
         const draft = await storage.createPostDraft({
           ideaId: idea.id,
@@ -158,12 +161,14 @@ export async function registerRoutes(
       if (!draft) return res.status(404).json({ message: "Post not found" });
 
       const bv = await storage.getBrandVoice();
+      const prompts = await storage.getPromptTemplates();
       const generated = await regeneratePost(
         draft.caption,
         draft.title,
         draft.instructions,
         draft.style,
-        bv
+        bv,
+        prompts
       );
 
       const updated = await storage.updatePostDraft(id, {
@@ -272,6 +277,19 @@ export async function registerRoutes(
   app.post("/api/test-llm", async (_req, res) => {
     const result = await testLLMConnection();
     res.json(result);
+  });
+
+  // ── Prompt Templates ──
+  app.get("/api/prompts", async (_req, res) => {
+    const prompts = await storage.getPromptTemplates();
+    res.json(prompts);
+  });
+
+  app.put("/api/prompts", async (req, res) => {
+    const parsed = insertPromptTemplatesSchema.safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ message: parsed.error.message });
+    const prompts = await storage.upsertPromptTemplates(parsed.data);
+    res.json(prompts);
   });
 
   // ── Test Webhook ──

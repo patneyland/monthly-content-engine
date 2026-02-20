@@ -1,48 +1,212 @@
+import { useState, useEffect } from "react";
 import Layout from "@/components/Layout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { useToast } from "@/hooks/use-toast";
-import { Save, CheckCircle2 } from "lucide-react";
-import { useState } from "react";
+import { Save, CheckCircle2, Loader2, Zap, AlertCircle } from "lucide-react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
+import type { IntegrationSettings, PromptTemplates } from "@shared/schema";
 
 export default function Settings() {
   const { toast } = useToast();
-  const [integrationType, setIntegrationType] = useState("zapier");
+  const qc = useQueryClient();
 
-  const handleSave = () => {
-    toast({
-      title: "Settings Saved",
-      description: "Integration configuration updated successfully.",
-    });
-  };
+  const { data: settings, isLoading: settingsLoading } = useQuery<IntegrationSettings>({
+    queryKey: ["/api/settings"],
+  });
+
+  const { data: prompts, isLoading: promptsLoading } = useQuery<PromptTemplates>({
+    queryKey: ["/api/prompts"],
+  });
+
+  const [settingsForm, setSettingsForm] = useState({
+    mode: "ZAPIER",
+    zapierWebhookUrl: "",
+    loomlyBaseUrl: "",
+    loomlyToken: "",
+  });
+
+  const [promptsForm, setPromptsForm] = useState({
+    ideaExtractionPrompt: "",
+    postGenerationPrompt: "",
+    postRegenerationPrompt: "",
+  });
+
+  const [llmStatus, setLlmStatus] = useState<{ tested: boolean; success: boolean; message: string } | null>(null);
+
+  useEffect(() => {
+    if (settings) {
+      setSettingsForm({
+        mode: settings.mode,
+        zapierWebhookUrl: settings.zapierWebhookUrl || "",
+        loomlyBaseUrl: settings.loomlyBaseUrl || "",
+        loomlyToken: settings.loomlyToken || "",
+      });
+    }
+  }, [settings]);
+
+  useEffect(() => {
+    if (prompts) {
+      setPromptsForm({
+        ideaExtractionPrompt: prompts.ideaExtractionPrompt,
+        postGenerationPrompt: prompts.postGenerationPrompt,
+        postRegenerationPrompt: prompts.postRegenerationPrompt,
+      });
+    }
+  }, [prompts]);
+
+  const saveSettingsMutation = useMutation({
+    mutationFn: async () => {
+      const res = await apiRequest("PUT", "/api/settings", settingsForm);
+      return res.json();
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["/api/settings"] });
+      toast({ title: "Settings Saved", description: "Integration configuration updated." });
+    },
+    onError: (err: Error) => {
+      toast({ title: "Error", description: err.message, variant: "destructive" });
+    },
+  });
+
+  const savePromptsMutation = useMutation({
+    mutationFn: async () => {
+      const res = await apiRequest("PUT", "/api/prompts", promptsForm);
+      return res.json();
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["/api/prompts"] });
+      toast({ title: "Prompts Saved", description: "Your prompt templates have been updated." });
+    },
+    onError: (err: Error) => {
+      toast({ title: "Error", description: err.message, variant: "destructive" });
+    },
+  });
+
+  const testLlmMutation = useMutation({
+    mutationFn: async () => {
+      const res = await apiRequest("POST", "/api/test-llm");
+      return res.json();
+    },
+    onSuccess: (data: { success: boolean; message: string }) => {
+      setLlmStatus({ tested: true, ...data });
+    },
+    onError: (err: Error) => {
+      setLlmStatus({ tested: true, success: false, message: err.message });
+    },
+  });
+
+  const testWebhookMutation = useMutation({
+    mutationFn: async () => {
+      await saveSettingsMutation.mutateAsync();
+      const res = await apiRequest("POST", "/api/test-webhook");
+      return res.json();
+    },
+    onSuccess: (data: { success: boolean; message: string }) => {
+      toast({
+        title: data.success ? "Webhook OK" : "Webhook Failed",
+        description: data.message,
+        variant: data.success ? "default" : "destructive",
+      });
+    },
+  });
+
+  if (settingsLoading || promptsLoading) {
+    return (
+      <Layout>
+        <div className="flex items-center justify-center h-64">
+          <Loader2 className="size-8 animate-spin text-muted-foreground" />
+        </div>
+      </Layout>
+    );
+  }
 
   return (
     <Layout>
-      <div className="max-w-2xl mx-auto space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
+      <div className="max-w-2xl mx-auto space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500 pb-10">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight text-foreground">Settings</h1>
-          <p className="text-muted-foreground mt-2 text-lg">Manage your API keys and integrations.</p>
+          <h1 data-testid="text-page-title" className="text-3xl font-bold tracking-tight text-foreground">Settings</h1>
+          <p className="text-muted-foreground mt-2 text-lg">Manage your integrations and prompt templates.</p>
         </div>
 
         <Card>
           <CardHeader>
             <CardTitle>LLM Configuration</CardTitle>
-            <CardDescription>Connect your OpenAI account for content generation.</CardDescription>
+            <CardDescription>Your OpenRouter API key is managed via environment secrets.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className="space-y-2">
-              <Label>OpenAI API Key</Label>
-              <div className="flex gap-2">
-                <Input type="password" value="sk-........................" disabled />
-                <Button variant="secondary">Change</Button>
-              </div>
-              <p className="text-xs text-muted-foreground flex items-center gap-1">
-                <CheckCircle2 className="size-3 text-green-500" /> Key is valid and connected
-              </p>
+            <div className="flex gap-2">
+              <Button
+                data-testid="button-test-llm"
+                variant="secondary"
+                onClick={() => testLlmMutation.mutate()}
+                disabled={testLlmMutation.isPending}
+              >
+                {testLlmMutation.isPending ? <Loader2 className="size-4 mr-2 animate-spin" /> : <Zap className="size-4 mr-2" />}
+                Test Connection
+              </Button>
             </div>
+            {llmStatus?.tested && (
+              <p className={`text-xs flex items-center gap-1 ${llmStatus.success ? "text-green-600" : "text-red-600"}`}>
+                {llmStatus.success ? <CheckCircle2 className="size-3" /> : <AlertCircle className="size-3" />}
+                {llmStatus.message}
+              </p>
+            )}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Prompt Templates</CardTitle>
+            <CardDescription>
+              Customize the system prompts used by the AI. Use {"{{BRAND_CONTEXT}}"} to inject your brand voice guidelines, and {"{{POST_STYLE}}"} for the selected post style.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-6">
+            <div className="space-y-2">
+              <Label>Idea Extraction Prompt</Label>
+              <Textarea
+                data-testid="input-idea-extraction-prompt"
+                value={promptsForm.ideaExtractionPrompt}
+                onChange={(e) => setPromptsForm({ ...promptsForm, ideaExtractionPrompt: e.target.value })}
+                className="min-h-[180px] font-mono text-xs leading-relaxed"
+                placeholder="System prompt for extracting ideas from transcripts..."
+              />
+            </div>
+            <div className="space-y-2">
+              <Label>Post Generation Prompt</Label>
+              <Textarea
+                data-testid="input-post-generation-prompt"
+                value={promptsForm.postGenerationPrompt}
+                onChange={(e) => setPromptsForm({ ...promptsForm, postGenerationPrompt: e.target.value })}
+                className="min-h-[220px] font-mono text-xs leading-relaxed"
+                placeholder="System prompt for generating post drafts..."
+              />
+            </div>
+            <div className="space-y-2">
+              <Label>Post Regeneration Prompt</Label>
+              <Textarea
+                data-testid="input-post-regen-prompt"
+                value={promptsForm.postRegenerationPrompt}
+                onChange={(e) => setPromptsForm({ ...promptsForm, postRegenerationPrompt: e.target.value })}
+                className="min-h-[180px] font-mono text-xs leading-relaxed"
+                placeholder="System prompt for rewriting/improving drafts..."
+              />
+            </div>
+            <Button
+              data-testid="button-save-prompts"
+              onClick={() => savePromptsMutation.mutate()}
+              disabled={savePromptsMutation.isPending}
+              className="w-full"
+            >
+              {savePromptsMutation.isPending ? <Loader2 className="size-4 mr-2 animate-spin" /> : <Save className="size-4 mr-2" />}
+              Save Prompt Templates
+            </Button>
           </CardContent>
         </Card>
 
@@ -52,9 +216,9 @@ export default function Settings() {
             <CardDescription>Choose how you want to send drafts to Loomly.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
-            <RadioGroup defaultValue="zapier" onValueChange={setIntegrationType} className="grid grid-cols-2 gap-4">
+            <RadioGroup value={settingsForm.mode} onValueChange={(val) => setSettingsForm({ ...settingsForm, mode: val })} className="grid grid-cols-2 gap-4">
               <div>
-                <RadioGroupItem value="zapier" id="zapier" className="peer sr-only" />
+                <RadioGroupItem value="ZAPIER" id="zapier" className="peer sr-only" />
                 <Label
                   htmlFor="zapier"
                   className="flex flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary"
@@ -64,7 +228,7 @@ export default function Settings() {
                 </Label>
               </div>
               <div>
-                <RadioGroupItem value="direct" id="direct" className="peer sr-only" />
+                <RadioGroupItem value="DIRECT" id="direct" className="peer sr-only" />
                 <Label
                   htmlFor="direct"
                   className="flex flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary"
@@ -75,29 +239,61 @@ export default function Settings() {
               </div>
             </RadioGroup>
 
-            {integrationType === "zapier" && (
+            {settingsForm.mode === "ZAPIER" && (
               <div className="space-y-2 animate-in fade-in slide-in-from-top-2">
                 <Label>Zapier Webhook URL</Label>
-                <Input placeholder="https://hooks.zapier.com/hooks/catch/..." />
+                <Input
+                  data-testid="input-zapier-webhook"
+                  placeholder="https://hooks.zapier.com/hooks/catch/..."
+                  value={settingsForm.zapierWebhookUrl}
+                  onChange={(e) => setSettingsForm({ ...settingsForm, zapierWebhookUrl: e.target.value })}
+                />
               </div>
             )}
 
-            {integrationType === "direct" && (
+            {settingsForm.mode === "DIRECT" && (
               <div className="space-y-4 animate-in fade-in slide-in-from-top-2">
                 <div className="space-y-2">
                   <Label>Loomly Base URL</Label>
-                  <Input placeholder="https://api.loomly.com/v1" />
+                  <Input
+                    data-testid="input-loomly-url"
+                    placeholder="https://api.loomly.com/v1"
+                    value={settingsForm.loomlyBaseUrl}
+                    onChange={(e) => setSettingsForm({ ...settingsForm, loomlyBaseUrl: e.target.value })}
+                  />
                 </div>
                 <div className="space-y-2">
                   <Label>API Token</Label>
-                  <Input type="password" placeholder="loomly_token_..." />
+                  <Input
+                    data-testid="input-loomly-token"
+                    type="password"
+                    placeholder="loomly_token_..."
+                    value={settingsForm.loomlyToken}
+                    onChange={(e) => setSettingsForm({ ...settingsForm, loomlyToken: e.target.value })}
+                  />
                 </div>
               </div>
             )}
 
             <div className="flex gap-4 pt-2">
-               <Button onClick={handleSave} className="flex-1">Save Configuration</Button>
-               <Button variant="outline">Test Connection</Button>
+               <Button
+                 data-testid="button-save-settings"
+                 onClick={() => saveSettingsMutation.mutate()}
+                 disabled={saveSettingsMutation.isPending}
+                 className="flex-1"
+               >
+                 {saveSettingsMutation.isPending ? <Loader2 className="size-4 mr-2 animate-spin" /> : <Save className="size-4 mr-2" />}
+                 Save Configuration
+               </Button>
+               <Button
+                 data-testid="button-test-webhook"
+                 variant="outline"
+                 onClick={() => testWebhookMutation.mutate()}
+                 disabled={testWebhookMutation.isPending}
+               >
+                 {testWebhookMutation.isPending ? <Loader2 className="size-4 mr-2 animate-spin" /> : null}
+                 Test Connection
+               </Button>
             </div>
           </CardContent>
         </Card>

@@ -59,6 +59,14 @@ export const integrationSettings = pgTable("integration_settings", {
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
 
+export const promptTemplates = pgTable("prompt_templates", {
+  id: integer("id").primaryKey().default(1),
+  ideaExtractionPrompt: text("idea_extraction_prompt").notNull().default(""),
+  postGenerationPrompt: text("post_generation_prompt").notNull().default(""),
+  postRegenerationPrompt: text("post_regeneration_prompt").notNull().default(""),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
 // Insert schemas
 export const insertBrandVoiceSchema = z.object({
   mission: z.string().optional(),
@@ -104,6 +112,12 @@ export const insertIntegrationSettingsSchema = z.object({
   loomlyToken: z.string().optional().default(""),
 });
 
+export const insertPromptTemplatesSchema = z.object({
+  ideaExtractionPrompt: z.string().optional().default(""),
+  postGenerationPrompt: z.string().optional().default(""),
+  postRegenerationPrompt: z.string().optional().default(""),
+});
+
 // Types
 export type BrandVoice = typeof brandVoice.$inferSelect;
 export type InsertBrandVoice = z.infer<typeof insertBrandVoiceSchema>;
@@ -115,3 +129,5 @@ export type PostDraft = typeof postDrafts.$inferSelect;
 export type InsertPostDraft = z.infer<typeof insertPostDraftSchema>;
 export type IntegrationSettings = typeof integrationSettings.$inferSelect;
 export type InsertIntegrationSettings = z.infer<typeof insertIntegrationSettingsSchema>;
+export type PromptTemplates = typeof promptTemplates.$inferSelect;
+export type InsertPromptTemplates = z.infer<typeof insertPromptTemplatesSchema>;

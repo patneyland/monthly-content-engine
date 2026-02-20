@@ -1,4 +1,3 @@
-import { useState } from "react";
 import Layout from "@/components/Layout";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -6,7 +5,6 @@ import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { 
   Send, 
   RefreshCw, 
@@ -15,12 +13,12 @@ import {
   Hash, 
   CheckCircle2, 
   Clock,
-  MoreVertical,
   Plus,
-  Type
+  Type,
+  Loader2,
+  Inbox
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { mockPosts, initialBrandVoice } from "@/lib/mockData";
 import { cn } from "@/lib/utils";
 import {
   Select,
@@ -29,34 +27,136 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
+import type { PostDraft, BrandVoice } from "@shared/schema";
+import { useState, useEffect } from "react";
 
 export default function Posts() {
-  const [posts, setPosts] = useState(mockPosts);
-  const [selectedPostId, setSelectedPostId] = useState(mockPosts[0].id);
   const { toast } = useToast();
+  const qc = useQueryClient();
+
+  const { data: posts = [], isLoading } = useQuery<PostDraft[]>({
+    queryKey: ["/api/posts"],
+  });
+
+  const { data: brandVoice } = useQuery<BrandVoice>({
+    queryKey: ["/api/brand-voice"],
+  });
+
+  const postStyles = (brandVoice?.postStyles as { name: string; description: string }[]) || [];
+
+  const [selectedPostId, setSelectedPostId] = useState<number | null>(null);
+  const [editState, setEditState] = useState<{
+    caption: string;
+    instructions: string;
+    style: string;
+    artworkHeading: string;
+    hashtags: string[];
+  }>({ caption: "", instructions: "", style: "", artworkHeading: "", hashtags: [] });
 
   const selectedPost = posts.find(p => p.id === selectedPostId);
 
-  const handleSave = () => {
-    toast({
-      title: "Draft Saved",
-      description: "Your changes have been saved locally.",
-    });
-  };
+  useEffect(() => {
+    if (posts.length > 0 && selectedPostId === null) {
+      setSelectedPostId(posts[0].id);
+    }
+  }, [posts, selectedPostId]);
 
-  const handleSendToLoomly = () => {
-    toast({
-      title: "Sent to Loomly",
-      description: "Draft created successfully in Loomly.",
-    });
-    setPosts(posts.map(p => p.id === selectedPostId ? { ...p, status: 'SENT' } : p));
-  };
+  useEffect(() => {
+    if (selectedPost) {
+      setEditState({
+        caption: selectedPost.caption,
+        instructions: selectedPost.instructions,
+        style: selectedPost.style,
+        artworkHeading: selectedPost.artworkHeading,
+        hashtags: selectedPost.hashtags as string[],
+      });
+    }
+  }, [selectedPost?.id]);
+
+  const saveMutation = useMutation({
+    mutationFn: async () => {
+      if (!selectedPostId) return;
+      const res = await apiRequest("PATCH", `/api/posts/${selectedPostId}`, editState);
+      return res.json();
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["/api/posts"] });
+      toast({ title: "Draft Saved", description: "Your changes have been saved." });
+    },
+    onError: (err: Error) => {
+      toast({ title: "Error", description: err.message, variant: "destructive" });
+    },
+  });
+
+  const sendMutation = useMutation({
+    mutationFn: async () => {
+      if (!selectedPostId) return;
+      await saveMutation.mutateAsync();
+      const res = await apiRequest("POST", `/api/posts/${selectedPostId}/send-to-loomly`);
+      return res.json();
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["/api/posts"] });
+      toast({ title: "Sent to Loomly", description: "Draft sent successfully." });
+    },
+    onError: (err: Error) => {
+      toast({ title: "Error", description: err.message, variant: "destructive" });
+    },
+  });
+
+  const regenMutation = useMutation({
+    mutationFn: async () => {
+      if (!selectedPostId) return;
+      await saveMutation.mutateAsync();
+      const res = await apiRequest("POST", `/api/posts/${selectedPostId}/regenerate`);
+      return res.json();
+    },
+    onSuccess: (data) => {
+      qc.invalidateQueries({ queryKey: ["/api/posts"] });
+      if (data) {
+        setEditState({
+          caption: data.caption,
+          instructions: editState.instructions,
+          style: editState.style,
+          artworkHeading: data.artworkHeading,
+          hashtags: data.hashtags as string[],
+        });
+      }
+      toast({ title: "Regenerated", description: "A new draft has been generated." });
+    },
+    onError: (err: Error) => {
+      toast({ title: "Error", description: err.message, variant: "destructive" });
+    },
+  });
+
+  if (isLoading) {
+    return (
+      <Layout>
+        <div className="flex items-center justify-center h-64">
+          <Loader2 className="size-8 animate-spin text-muted-foreground" />
+        </div>
+      </Layout>
+    );
+  }
+
+  if (posts.length === 0) {
+    return (
+      <Layout>
+        <div className="flex flex-col items-center justify-center h-[calc(100vh-12rem)] text-center">
+          <Inbox className="size-12 text-muted-foreground mb-4" />
+          <h3 className="font-semibold text-lg mb-2">No post drafts yet</h3>
+          <p className="text-muted-foreground">Generate posts from your ideas to see them here.</p>
+        </div>
+      </Layout>
+    );
+  }
 
   return (
     <Layout>
       <div className="h-[calc(100vh-8rem)] flex flex-col md:flex-row gap-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
         
-        {/* Left Panel: Post List */}
         <div className="w-full md:w-64 flex flex-col gap-4 shrink-0">
           <div className="flex items-center justify-between px-1">
             <h2 className="font-semibold text-lg">Drafts</h2>
@@ -70,6 +170,7 @@ export default function Posts() {
               {posts.map((post) => (
                 <div
                   key={post.id}
+                  data-testid={`card-post-${post.id}`}
                   onClick={() => setSelectedPostId(post.id)}
                   className={cn(
                     "p-4 rounded-lg border cursor-pointer transition-all duration-200 space-y-3 relative group hover:shadow-md",
@@ -104,11 +205,9 @@ export default function Posts() {
           </ScrollArea>
         </div>
 
-        {/* Right Panel: Editor */}
         <div className="flex-1 flex flex-col bg-card rounded-xl border shadow-sm overflow-hidden h-full">
           {selectedPost ? (
             <>
-              {/* Editor Header */}
               <div className="h-16 border-b flex items-center justify-between px-6 shrink-0 bg-muted/10">
                 <div className="flex items-center gap-3">
                   <div className="font-semibold text-lg truncate max-w-xs">{selectedPost.title}</div>
@@ -117,44 +216,40 @@ export default function Posts() {
                   </Badge>
                 </div>
                 <div className="flex items-center gap-2">
-                  <Button variant="ghost" size="sm" onClick={handleSave}>
-                    <Save className="size-4 mr-2" />
+                  <Button data-testid="button-save-post" variant="ghost" size="sm" onClick={() => saveMutation.mutate()} disabled={saveMutation.isPending}>
+                    {saveMutation.isPending ? <Loader2 className="size-4 mr-2 animate-spin" /> : <Save className="size-4 mr-2" />}
                     Save
                   </Button>
-                  <Button size="sm" onClick={handleSendToLoomly} disabled={selectedPost.status === 'SENT'}>
-                    <Send className="size-4 mr-2" />
+                  <Button data-testid="button-send-to-loomly" size="sm" onClick={() => sendMutation.mutate()} disabled={selectedPost.status === 'SENT' || sendMutation.isPending}>
+                    {sendMutation.isPending ? <Loader2 className="size-4 mr-2 animate-spin" /> : <Send className="size-4 mr-2" />}
                     Send to Loomly
                   </Button>
                 </div>
               </div>
 
-              {/* Editor Content */}
               <div className="flex-1 overflow-hidden flex flex-col md:flex-row">
-                {/* Main Text Editor */}
                 <div className="flex-1 border-r flex flex-col p-6 gap-6 overflow-y-auto">
                   <div className="space-y-2">
                     <label className="text-sm font-medium text-muted-foreground uppercase tracking-wider">Idea Instructions</label>
                     <Textarea 
+                      data-testid="input-instructions"
                       className="min-h-[80px] text-sm p-3 border-muted focus-visible:ring-1 resize-none bg-muted/20 shadow-inner"
-                      value={selectedPost.instructions || ""} 
+                      value={editState.instructions} 
                       placeholder="Context for the AI to generate this post..."
-                      onChange={(e) => {
-                         setPosts(posts.map(p => p.id === selectedPostId ? { ...p, instructions: e.target.value } : p));
-                      }}
+                      onChange={(e) => setEditState({ ...editState, instructions: e.target.value })}
                     />
                   </div>
 
                   <div className="space-y-2">
                     <label className="text-sm font-medium text-muted-foreground uppercase tracking-wider">Caption</label>
                     <Textarea 
+                      data-testid="input-caption"
                       className="min-h-[300px] text-base leading-relaxed p-4 border-muted focus-visible:ring-1 resize-none bg-background/50 shadow-inner"
-                      value={selectedPost.caption}
-                      onChange={(e) => {
-                         setPosts(posts.map(p => p.id === selectedPostId ? { ...p, caption: e.target.value } : p));
-                      }}
+                      value={editState.caption}
+                      onChange={(e) => setEditState({ ...editState, caption: e.target.value })}
                     />
                     <div className="flex justify-end text-xs text-muted-foreground">
-                      {selectedPost.caption.length} chars
+                      {editState.caption.length} chars
                     </div>
                   </div>
 
@@ -163,8 +258,10 @@ export default function Posts() {
                         <Hash className="size-3" /> Hashtags
                      </label>
                      <div className="flex flex-wrap gap-2 p-3 bg-muted/20 rounded-md border border-muted/50 min-h-[60px]">
-                        {selectedPost.hashtags.map(tag => (
-                          <Badge key={tag} variant="secondary" className="text-xs hover:bg-secondary/80 cursor-pointer">
+                        {editState.hashtags.map((tag, i) => (
+                          <Badge key={i} variant="secondary" className="text-xs hover:bg-secondary/80 cursor-pointer" onClick={() => {
+                            setEditState({ ...editState, hashtags: editState.hashtags.filter((_, idx) => idx !== i) });
+                          }}>
                             {tag}
                           </Badge>
                         ))}
@@ -175,23 +272,20 @@ export default function Posts() {
                   </div>
                 </div>
 
-                {/* Sidebar: Artwork & Metadata */}
                 <div className="w-72 bg-muted/5 p-6 space-y-6 overflow-y-auto shrink-0">
                   <div className="space-y-3">
                     <label className="text-sm font-medium text-muted-foreground uppercase tracking-wider flex items-center gap-2">
                       <Type className="size-3" /> Post Style
                     </label>
                     <Select 
-                      value={selectedPost.style} 
-                      onValueChange={(val) => {
-                         setPosts(posts.map(p => p.id === selectedPostId ? { ...p, style: val } : p));
-                      }}
+                      value={editState.style} 
+                      onValueChange={(val) => setEditState({ ...editState, style: val })}
                     >
-                      <SelectTrigger className="w-full bg-card">
+                      <SelectTrigger data-testid="select-post-style" className="w-full bg-card">
                         <SelectValue placeholder="Select style" />
                       </SelectTrigger>
                       <SelectContent>
-                        {initialBrandVoice.postStyles.map((style) => (
+                        {postStyles.map((style) => (
                           <SelectItem key={style.name} value={style.name}>
                             {style.name}
                           </SelectItem>
@@ -207,13 +301,18 @@ export default function Posts() {
                     <div className="bg-card border rounded-md p-4 space-y-3 shadow-sm">
                       <div>
                         <span className="text-xs text-muted-foreground block mb-1">Headline Text</span>
-                        <Input defaultValue={selectedPost.artworkHeading} className="h-8 text-sm font-medium" />
+                        <Input
+                          data-testid="input-artwork-heading"
+                          value={editState.artworkHeading}
+                          onChange={(e) => setEditState({ ...editState, artworkHeading: e.target.value })}
+                          className="h-8 text-sm font-medium"
+                        />
                       </div>
                       <Separator />
                       <div>
                         <span className="text-xs text-muted-foreground block mb-1">Designer Notes</span>
                         <ul className="text-xs space-y-1 list-disc pl-4 text-muted-foreground">
-                          {selectedPost.designerNotes.map((note, i) => (
+                          {(selectedPost.designerNotes as string[]).map((note, i) => (
                             <li key={i}>{note}</li>
                           ))}
                         </ul>
@@ -222,8 +321,18 @@ export default function Posts() {
                   </div>
                   
                   <div className="pt-4">
-                     <Button variant="outline" className="w-full text-xs h-9 border-dashed text-muted-foreground hover:text-foreground">
-                       <RefreshCw className="size-3 mr-2" />
+                     <Button
+                       data-testid="button-regenerate"
+                       variant="outline"
+                       className="w-full text-xs h-9 border-dashed text-muted-foreground hover:text-foreground"
+                       onClick={() => regenMutation.mutate()}
+                       disabled={regenMutation.isPending}
+                     >
+                       {regenMutation.isPending ? (
+                         <Loader2 className="size-3 mr-2 animate-spin" />
+                       ) : (
+                         <RefreshCw className="size-3 mr-2" />
+                       )}
                        Regenerate Draft
                      </Button>
                   </div>

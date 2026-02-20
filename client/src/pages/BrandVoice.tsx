@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Layout from "@/components/Layout";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -7,39 +7,107 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { Plus, X, Save } from "lucide-react";
+import { Plus, X, Save, Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { initialBrandVoice } from "@/lib/mockData";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
+import type { BrandVoice as BrandVoiceType } from "@shared/schema";
 
 export default function BrandVoice() {
-  const [voice, setVoice] = useState(initialBrandVoice);
   const { toast } = useToast();
+  const qc = useQueryClient();
 
-  const handleSave = () => {
-    toast({
-      title: "Brand Voice Updated",
-      description: "Your brand guidelines have been saved.",
-    });
+  const { data: serverVoice, isLoading } = useQuery<BrandVoiceType>({
+    queryKey: ["/api/brand-voice"],
+  });
+
+  const [voice, setVoice] = useState<{
+    mission: string;
+    audience: string;
+    tone: string[];
+    postStyles: { name: string; description: string }[];
+    doRules: string[];
+    dontRules: string[];
+    bannedPhrases: string[];
+    ctaStyle: string;
+    hashtagRules: string;
+    examples: string[];
+  }>({
+    mission: "",
+    audience: "",
+    tone: [],
+    postStyles: [],
+    doRules: [],
+    dontRules: [],
+    bannedPhrases: [],
+    ctaStyle: "",
+    hashtagRules: "",
+    examples: [],
+  });
+
+  useEffect(() => {
+    if (serverVoice) {
+      setVoice({
+        mission: serverVoice.mission,
+        audience: serverVoice.audience,
+        tone: serverVoice.tone as string[],
+        postStyles: serverVoice.postStyles as { name: string; description: string }[],
+        doRules: serverVoice.doRules as string[],
+        dontRules: serverVoice.dontRules as string[],
+        bannedPhrases: serverVoice.bannedPhrases as string[],
+        ctaStyle: serverVoice.ctaStyle,
+        hashtagRules: serverVoice.hashtagRules,
+        examples: serverVoice.examples as string[],
+      });
+    }
+  }, [serverVoice]);
+
+  const saveMutation = useMutation({
+    mutationFn: async () => {
+      const res = await apiRequest("PUT", "/api/brand-voice", voice);
+      return res.json();
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["/api/brand-voice"] });
+      toast({ title: "Brand Voice Updated", description: "Your brand guidelines have been saved." });
+    },
+    onError: (err: Error) => {
+      toast({ title: "Error", description: err.message, variant: "destructive" });
+    },
+  });
+
+  const [newTone, setNewTone] = useState("");
+
+  const addTone = () => {
+    if (newTone.trim()) {
+      setVoice({ ...voice, tone: [...voice.tone, newTone.trim()] });
+      setNewTone("");
+    }
   };
 
-  const removeTone = (toneToRemove: string) => {
-    setVoice({ ...voice, tone: voice.tone.filter(t => t !== toneToRemove) });
-  };
+  const removeTone = (t: string) => setVoice({ ...voice, tone: voice.tone.filter(x => x !== t) });
+  const removeStyle = (name: string) => setVoice({ ...voice, postStyles: voice.postStyles.filter(s => s.name !== name) });
 
-  const removeStyle = (styleToRemoveName: string) => {
-    setVoice({ ...voice, postStyles: voice.postStyles.filter(s => s.name !== styleToRemoveName) });
-  };
+  if (isLoading) {
+    return (
+      <Layout>
+        <div className="flex items-center justify-center h-64">
+          <Loader2 className="size-8 animate-spin text-muted-foreground" />
+        </div>
+      </Layout>
+    );
+  }
 
   return (
     <Layout>
       <div className="max-w-4xl mx-auto space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500 pb-10">
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-3xl font-bold tracking-tight text-foreground">Brand Voice</h1>
+            <h1 data-testid="text-page-title" className="text-3xl font-bold tracking-tight text-foreground">Brand Voice</h1>
             <p className="text-muted-foreground mt-2 text-lg">Define how the AI should sound when writing your content.</p>
           </div>
-          <Button onClick={handleSave} size="lg">
-            <Save className="size-4 mr-2" />
+          <Button data-testid="button-save-brand-voice" onClick={() => saveMutation.mutate()} size="lg" disabled={saveMutation.isPending}>
+            {saveMutation.isPending ? <Loader2 className="size-4 mr-2 animate-spin" /> : <Save className="size-4 mr-2" />}
             Save Changes
           </Button>
         </div>
@@ -62,6 +130,7 @@ export default function BrandVoice() {
                 <div className="space-y-2">
                   <Label>Mission Statement</Label>
                   <Textarea 
+                    data-testid="input-mission"
                     value={voice.mission} 
                     onChange={(e) => setVoice({...voice, mission: e.target.value})}
                     className="min-h-[80px]"
@@ -70,6 +139,7 @@ export default function BrandVoice() {
                 <div className="space-y-2">
                   <Label>Target Audience</Label>
                   <Textarea 
+                    data-testid="input-audience"
                     value={voice.audience} 
                     onChange={(e) => setVoice({...voice, audience: e.target.value})}
                     className="min-h-[80px]"
@@ -97,9 +167,19 @@ export default function BrandVoice() {
                         </button>
                       </Badge>
                     ))}
-                    <Button variant="outline" size="sm" className="h-7 text-xs border-dashed">
-                      <Plus className="size-3 mr-1" /> Add Tone
-                    </Button>
+                    <div className="flex items-center gap-1">
+                      <Input
+                        data-testid="input-new-tone"
+                        value={newTone}
+                        onChange={(e) => setNewTone(e.target.value)}
+                        onKeyDown={(e) => e.key === "Enter" && addTone()}
+                        placeholder="Add tone..."
+                        className="h-7 w-28 text-xs"
+                      />
+                      <Button data-testid="button-add-tone" variant="outline" size="sm" className="h-7 text-xs" onClick={addTone}>
+                        <Plus className="size-3 mr-1" /> Add
+                      </Button>
+                    </div>
                   </div>
                 </div>
               </CardContent>
@@ -113,8 +193,17 @@ export default function BrandVoice() {
                <CardContent className="space-y-6">
                  {voice.examples.map((ex, i) => (
                    <div key={i} className="space-y-2">
-                     <Label>Example {i + 1}</Label>
+                     <div className="flex items-center justify-between">
+                       <Label>Example {i + 1}</Label>
+                       <button
+                         onClick={() => setVoice({ ...voice, examples: voice.examples.filter((_, idx) => idx !== i) })}
+                         className="text-muted-foreground hover:text-destructive"
+                       >
+                         <X className="size-4" />
+                       </button>
+                     </div>
                      <Textarea 
+                       data-testid={`input-example-${i}`}
                        value={ex} 
                        className="min-h-[150px] font-mono text-sm"
                        onChange={(e) => {
@@ -125,7 +214,11 @@ export default function BrandVoice() {
                      />
                    </div>
                  ))}
-                 <Button variant="outline">
+                 <Button
+                   data-testid="button-add-example"
+                   variant="outline"
+                   onClick={() => setVoice({ ...voice, examples: [...voice.examples, ""] })}
+                 >
                    <Plus className="size-4 mr-2" /> Add Another Example
                  </Button>
                </CardContent>
@@ -141,20 +234,29 @@ export default function BrandVoice() {
                 <CardContent>
                   <ul className="list-disc pl-4 space-y-2">
                     {voice.doRules.map((rule, i) => (
-                      <li key={i} className="text-sm">
+                      <li key={i} className="text-sm flex items-center gap-1">
                         <Input 
+                          data-testid={`input-do-rule-${i}`}
                           value={rule} 
-                          className="bg-background/80 border-transparent focus:border-input hover:border-input transition-colors h-8" 
+                          className="bg-background/80 border-transparent focus:border-input hover:border-input transition-colors h-8 flex-1" 
                           onChange={(e) => {
                             const newRules = [...voice.doRules];
                             newRules[i] = e.target.value;
                             setVoice({...voice, doRules: newRules});
                           }}
                         />
+                        <button onClick={() => setVoice({ ...voice, doRules: voice.doRules.filter((_, idx) => idx !== i) })} className="text-muted-foreground hover:text-destructive shrink-0">
+                          <X className="size-3" />
+                        </button>
                       </li>
                     ))}
                   </ul>
-                  <Button variant="ghost" size="sm" className="mt-4 text-green-700 hover:text-green-800 hover:bg-green-100 dark:hover:bg-green-900/20">
+                  <Button
+                    data-testid="button-add-do-rule"
+                    variant="ghost" size="sm"
+                    className="mt-4 text-green-700 hover:text-green-800 hover:bg-green-100 dark:hover:bg-green-900/20"
+                    onClick={() => setVoice({ ...voice, doRules: [...voice.doRules, ""] })}
+                  >
                     <Plus className="size-3 mr-2" /> Add Rule
                   </Button>
                 </CardContent>
@@ -167,20 +269,29 @@ export default function BrandVoice() {
                 <CardContent>
                   <ul className="list-disc pl-4 space-y-2">
                     {voice.dontRules.map((rule, i) => (
-                      <li key={i} className="text-sm">
+                      <li key={i} className="text-sm flex items-center gap-1">
                          <Input 
+                          data-testid={`input-dont-rule-${i}`}
                           value={rule} 
-                          className="bg-background/80 border-transparent focus:border-input hover:border-input transition-colors h-8" 
+                          className="bg-background/80 border-transparent focus:border-input hover:border-input transition-colors h-8 flex-1" 
                           onChange={(e) => {
                             const newRules = [...voice.dontRules];
                             newRules[i] = e.target.value;
                             setVoice({...voice, dontRules: newRules});
                           }}
                         />
+                        <button onClick={() => setVoice({ ...voice, dontRules: voice.dontRules.filter((_, idx) => idx !== i) })} className="text-muted-foreground hover:text-destructive shrink-0">
+                          <X className="size-3" />
+                        </button>
                       </li>
                     ))}
                   </ul>
-                  <Button variant="ghost" size="sm" className="mt-4 text-red-700 hover:text-red-800 hover:bg-red-100 dark:hover:bg-red-900/20">
+                  <Button
+                    data-testid="button-add-dont-rule"
+                    variant="ghost" size="sm"
+                    className="mt-4 text-red-700 hover:text-red-800 hover:bg-red-100 dark:hover:bg-red-900/20"
+                    onClick={() => setVoice({ ...voice, dontRules: [...voice.dontRules, ""] })}
+                  >
                     <Plus className="size-3 mr-2" /> Add Rule
                   </Button>
                 </CardContent>
@@ -188,10 +299,47 @@ export default function BrandVoice() {
             </div>
             
             <Card>
-              <CardHeader><CardTitle>Banned Vocabulary</CardTitle></CardHeader>
-              <CardContent>
-                <div className="p-4 bg-muted rounded-md font-mono text-sm leading-relaxed">
-                  {voice.bannedPhrases.join(", ")}
+              <CardHeader>
+                <CardTitle>Banned Vocabulary</CardTitle>
+                <CardDescription>Add words or phrases the AI should never use.</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <div className="flex flex-wrap gap-2">
+                  {voice.bannedPhrases.map((phrase, i) => (
+                    <Badge key={i} variant="destructive" className="px-3 py-1 text-sm font-normal">
+                      {phrase}
+                      <button onClick={() => setVoice({ ...voice, bannedPhrases: voice.bannedPhrases.filter((_, idx) => idx !== i) })} className="ml-2">
+                        <X className="size-3" />
+                      </button>
+                    </Badge>
+                  ))}
+                </div>
+                <div className="flex gap-2">
+                  <Input
+                    data-testid="input-banned-phrase"
+                    placeholder="Add banned phrase..."
+                    className="flex-1"
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" && (e.target as HTMLInputElement).value.trim()) {
+                        setVoice({ ...voice, bannedPhrases: [...voice.bannedPhrases, (e.target as HTMLInputElement).value.trim()] });
+                        (e.target as HTMLInputElement).value = "";
+                      }
+                    }}
+                  />
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader><CardTitle>CTA & Hashtag Rules</CardTitle></CardHeader>
+              <CardContent className="space-y-4">
+                <div className="space-y-2">
+                  <Label>CTA Style</Label>
+                  <Input data-testid="input-cta-style" value={voice.ctaStyle} onChange={(e) => setVoice({ ...voice, ctaStyle: e.target.value })} />
+                </div>
+                <div className="space-y-2">
+                  <Label>Hashtag Rules</Label>
+                  <Input data-testid="input-hashtag-rules" value={voice.hashtagRules} onChange={(e) => setVoice({ ...voice, hashtagRules: e.target.value })} />
                 </div>
               </CardContent>
             </Card>
@@ -200,7 +348,11 @@ export default function BrandVoice() {
           <TabsContent value="post-styles" className="space-y-6">
              <div className="flex justify-between items-center mb-4">
                 <p className="text-muted-foreground">Define the different formats of content you publish and the AI's goal for each.</p>
-                <Button variant="outline" size="sm">
+                <Button
+                  data-testid="button-add-post-style"
+                  variant="outline" size="sm"
+                  onClick={() => setVoice({ ...voice, postStyles: [...voice.postStyles, { name: "", description: "" }] })}
+                >
                   <Plus className="size-4 mr-2" /> Add Post Style
                 </Button>
              </div>
@@ -218,6 +370,7 @@ export default function BrandVoice() {
                       <div className="space-y-2">
                         <Label>Style Name</Label>
                         <Input 
+                          data-testid={`input-style-name-${i}`}
                           value={style.name} 
                           onChange={(e) => {
                             const newStyles = [...voice.postStyles];
@@ -229,6 +382,7 @@ export default function BrandVoice() {
                       <div className="space-y-2">
                         <Label>Detailed Definition & Instructions</Label>
                         <Textarea 
+                          data-testid={`input-style-desc-${i}`}
                           value={style.description} 
                           className="min-h-[100px]"
                           onChange={(e) => {
