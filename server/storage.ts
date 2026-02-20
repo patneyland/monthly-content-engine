@@ -141,7 +141,7 @@ export class DatabaseStorage implements IStorage {
     if (intakeIds.length === 0) return [];
     return db.select().from(ideas)
       .where(inArray(ideas.monthlyIntakeId, intakeIds))
-      .orderBy(ideas.createdAt);
+      .orderBy(ideas.id);
   }
 
   async updateIdea(id: number, data: Partial<InsertIdea>): Promise<Idea> {
