@@ -6,8 +6,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
-import { Save, CheckCircle2, Loader2, Zap, AlertCircle } from "lucide-react";
+import { Save, CheckCircle2, Loader2, Zap, AlertCircle, Pencil } from "lucide-react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import type { IntegrationSettings, PromptTemplates } from "@shared/schema";
@@ -36,6 +37,12 @@ export default function Settings() {
     postGenerationPrompt: "",
     postRegenerationPrompt: "",
   });
+
+  const [editingPrompt, setEditingPrompt] = useState<{
+    key: keyof typeof promptsForm;
+    label: string;
+    value: string;
+  } | null>(null);
 
   const [llmStatus, setLlmStatus] = useState<{ tested: boolean; success: boolean; message: string } | null>(null);
 
@@ -75,8 +82,8 @@ export default function Settings() {
   });
 
   const savePromptsMutation = useMutation({
-    mutationFn: async () => {
-      const res = await apiRequest("PUT", "/api/prompts", promptsForm);
+    mutationFn: async (data?: typeof promptsForm) => {
+      const res = await apiRequest("PUT", "/api/prompts", data ?? promptsForm);
       return res.json();
     },
     onSuccess: () => {
@@ -164,51 +171,59 @@ export default function Settings() {
           <CardHeader>
             <CardTitle>Prompt Templates</CardTitle>
             <CardDescription>
-              Customize the system prompts used by the AI. Use {"{{BRAND_CONTEXT}}"} to inject your brand voice guidelines, and {"{{POST_STYLE}}"} for the selected post style.
+              Click a prompt title to view and edit it. Use {"{{BRAND_CONTEXT}}"} to inject your brand voice guidelines, and {"{{POST_STYLE}}"} for the selected post style.
             </CardDescription>
           </CardHeader>
-          <CardContent className="space-y-6">
-            <div className="space-y-2">
-              <Label>Idea Extraction Prompt</Label>
-              <Textarea
-                data-testid="input-idea-extraction-prompt"
-                value={promptsForm.ideaExtractionPrompt}
-                onChange={(e) => setPromptsForm({ ...promptsForm, ideaExtractionPrompt: e.target.value })}
-                className="min-h-[180px] font-mono text-xs leading-relaxed"
-                placeholder="System prompt for extracting ideas from transcripts..."
-              />
-            </div>
-            <div className="space-y-2">
-              <Label>Post Generation Prompt</Label>
-              <Textarea
-                data-testid="input-post-generation-prompt"
-                value={promptsForm.postGenerationPrompt}
-                onChange={(e) => setPromptsForm({ ...promptsForm, postGenerationPrompt: e.target.value })}
-                className="min-h-[220px] font-mono text-xs leading-relaxed"
-                placeholder="System prompt for generating post drafts..."
-              />
-            </div>
-            <div className="space-y-2">
-              <Label>Post Regeneration Prompt</Label>
-              <Textarea
-                data-testid="input-post-regen-prompt"
-                value={promptsForm.postRegenerationPrompt}
-                onChange={(e) => setPromptsForm({ ...promptsForm, postRegenerationPrompt: e.target.value })}
-                className="min-h-[180px] font-mono text-xs leading-relaxed"
-                placeholder="System prompt for rewriting/improving drafts..."
-              />
-            </div>
-            <Button
-              data-testid="button-save-prompts"
-              onClick={() => savePromptsMutation.mutate()}
-              disabled={savePromptsMutation.isPending}
-              className="w-full"
-            >
-              {savePromptsMutation.isPending ? <Loader2 className="size-4 mr-2 animate-spin" /> : <Save className="size-4 mr-2" />}
-              Save Prompt Templates
-            </Button>
+          <CardContent className="space-y-1">
+            {([
+              { key: "ideaExtractionPrompt" as const, label: "Idea Extraction Prompt" },
+              { key: "postGenerationPrompt" as const, label: "Post Generation Prompt" },
+              { key: "postRegenerationPrompt" as const, label: "Post Regeneration Prompt" },
+            ]).map((item) => (
+              <button
+                key={item.key}
+                data-testid={`button-edit-${item.key}`}
+                className="w-full flex items-center justify-between px-4 py-3 rounded-lg hover:bg-muted/50 transition-colors text-left group"
+                onClick={() => setEditingPrompt({ key: item.key, label: item.label, value: promptsForm[item.key] })}
+              >
+                <span className="text-sm font-medium">{item.label}</span>
+                <Pencil className="size-4 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
+              </button>
+            ))}
           </CardContent>
         </Card>
+
+        <Dialog open={!!editingPrompt} onOpenChange={(open) => { if (!open) setEditingPrompt(null); }}>
+          <DialogContent className="sm:max-w-2xl">
+            <DialogHeader>
+              <DialogTitle>{editingPrompt?.label}</DialogTitle>
+            </DialogHeader>
+            <Textarea
+              data-testid="input-editing-prompt"
+              value={editingPrompt?.value ?? ""}
+              onChange={(e) => setEditingPrompt((prev) => prev ? { ...prev, value: e.target.value } : null)}
+              className="min-h-[300px] font-mono text-xs leading-relaxed"
+            />
+            <DialogFooter>
+              <Button
+                data-testid="button-save-prompt"
+                onClick={() => {
+                  if (editingPrompt) {
+                    const updated = { ...promptsForm, [editingPrompt.key]: editingPrompt.value };
+                    setPromptsForm(updated);
+                    savePromptsMutation.mutate(updated, {
+                      onSuccess: () => setEditingPrompt(null),
+                    });
+                  }
+                }}
+                disabled={savePromptsMutation.isPending}
+              >
+                {savePromptsMutation.isPending ? <Loader2 className="size-4 mr-2 animate-spin" /> : <Save className="size-4 mr-2" />}
+                Save
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
 
         <Card>
           <CardHeader>
