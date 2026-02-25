@@ -315,7 +315,6 @@ export default function Ideas() {
                     onClick={() => toggleMutation.mutate({ id: idea.id, included: !idea.included })}
                   >
                     <div className="space-y-1">
-                      <Badge variant="secondary" className="mb-2">Extracted</Badge>
                       <CardTitle className="text-lg leading-tight">{idea.title}</CardTitle>
                     </div>
                     <div className="flex items-center gap-2">
