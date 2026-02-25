@@ -193,10 +193,13 @@ export default function Posts() {
                     {post.caption}
                   </p>
                   
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center justify-between gap-2">
                     <Badge variant="secondary" className="text-[10px] px-1.5 h-5">
                       {post.status}
                     </Badge>
+                    <span className="text-[10px] text-muted-foreground">
+                      {new Date(post.updatedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                    </span>
                   </div>
                 </div>
               ))}
