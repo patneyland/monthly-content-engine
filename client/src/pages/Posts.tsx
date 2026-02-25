@@ -28,7 +28,7 @@ import {
 } from "@/components/ui/select";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
-import type { PostDraft, BrandVoice } from "@shared/schema";
+import type { PostDraft, BrandVoice, Idea } from "@shared/schema";
 import { useState, useEffect } from "react";
 import { useBrand } from "@/lib/brandContext";
 import MonthTabs from "@/components/MonthTabs";
@@ -40,6 +40,8 @@ export default function Posts() {
   const qc = useQueryClient();
   const { activeBrandId, activeBrand } = useBrand();
 
+  type IdeaWithMonth = Idea & { targetMonth: string };
+
   const { data: allPosts = [], isLoading } = useQuery<PostDraftWithMonth[]>({
     queryKey: ["/api/posts", activeBrandId],
     queryFn: async () => {
@@ -50,12 +52,24 @@ export default function Posts() {
     enabled: !!activeBrandId,
   });
 
+  const { data: allIdeas = [] } = useQuery<IdeaWithMonth[]>({
+    queryKey: ["/api/ideas", activeBrandId],
+    queryFn: async () => {
+      const res = await fetch(`/api/ideas?brandId=${activeBrandId}`);
+      if (!res.ok) throw new Error("Failed to fetch ideas");
+      return res.json();
+    },
+    enabled: !!activeBrandId,
+  });
+
   const postStyles = (activeBrand?.postStyles as { name: string; description: string }[]) || [];
 
   const [activeMonth, setActiveMonth] = useState<string>("");
   const [selectedPostId, setSelectedPostId] = useState<number | null>(null);
 
-  const months = [...new Set(allPosts.map(p => p.targetMonth).filter(Boolean))];
+  const ideaMonths = allIdeas.map(i => i.targetMonth).filter(Boolean);
+  const postMonths = allPosts.map(p => p.targetMonth).filter(Boolean);
+  const months = [...new Set([...ideaMonths, ...postMonths])];
   const sortedMonths = [...months].sort((a, b) => b.localeCompare(a));
   const effectiveMonth = activeMonth && months.includes(activeMonth) ? activeMonth : (sortedMonths[0] || "");
   const posts = effectiveMonth ? allPosts.filter(p => p.targetMonth === effectiveMonth) : allPosts;
@@ -172,7 +186,7 @@ export default function Posts() {
     );
   }
 
-  if (posts.length === 0) {
+  if (months.length === 0 && posts.length === 0) {
     return (
       <Layout fullWidth>
         <div className="flex flex-col items-center justify-center h-[calc(100vh-12rem)] text-center">
@@ -201,6 +215,12 @@ export default function Posts() {
           
           <ScrollArea className="flex-1 -mx-2 px-2">
             <div className="space-y-3 pb-4">
+              {posts.length === 0 && (
+                <div className="text-center py-8 text-muted-foreground text-sm">
+                  <p>No drafts for this month.</p>
+                  <p className="text-xs mt-1">Generate posts from your ideas.</p>
+                </div>
+              )}
               {posts.map((post) => (
                 <div
                   key={post.id}
