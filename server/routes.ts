@@ -12,6 +12,11 @@ import {
 import { extractIdeas, generatePost, regeneratePost, testLLMConnection, buildBrandContext } from "./openrouter";
 import { z } from "zod";
 
+function formatCreatedAtMonth(date: Date): string {
+  const d = new Date(date);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+}
+
 export async function registerRoutes(
   httpServer: Server,
   app: Express
@@ -83,7 +88,16 @@ export async function registerRoutes(
     const brandId = parseInt(req.query.brandId as string);
     if (!brandId) return res.status(400).json({ message: "brandId query param required" });
     const allIdeas = await storage.getIdeasByBrand(brandId);
-    res.json(allIdeas);
+    const intakes = await storage.getIntakes(brandId);
+    const intakeMap = new Map(intakes.map(i => {
+      const month = i.targetMonth || formatCreatedAtMonth(i.createdAt);
+      return [i.id, month];
+    }));
+    const enriched = allIdeas.map(idea => ({
+      ...idea,
+      targetMonth: intakeMap.get(idea.monthlyIntakeId) || formatCreatedAtMonth(idea.createdAt),
+    }));
+    res.json(enriched);
   });
 
   app.get("/api/ideas/by-intake/:intakeId", async (req, res) => {
@@ -120,24 +134,23 @@ export async function registerRoutes(
 
   app.post("/api/ideas/manual", async (req, res) => {
     try {
-      const { title, description, brandVoiceId, postStyle } = req.body;
+      const { title, description, brandVoiceId, postStyle, targetMonth } = req.body;
       if (!title || !brandVoiceId) return res.status(400).json({ message: "title and brandVoiceId are required" });
+      const now = new Date();
+      const month = targetMonth || `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
       const intakes = await storage.getIntakes(brandVoiceId);
-      let intakeId: number;
-      if (intakes.length > 0) {
-        intakeId = intakes[intakes.length - 1].id;
-      } else {
-        const newIntake = await storage.createIntake({ brandVoiceId, transcriptText: "(manual ideas)", notes: "" });
-        intakeId = newIntake.id;
+      let intake = intakes.find(i => i.targetMonth === month);
+      if (!intake) {
+        intake = await storage.createIntake({ brandVoiceId, targetMonth: month, transcriptText: "(manual ideas)", notes: "" });
       }
       const idea = await storage.createIdea({
-        monthlyIntakeId: intakeId,
+        monthlyIntakeId: intake.id,
         title,
         description: description || "",
         included: true,
         postStyle: postStyle || null,
       });
-      res.json(idea);
+      res.json({ ...idea, targetMonth: month });
     } catch (err: any) {
       res.status(500).json({ message: err.message });
     }
@@ -146,11 +159,13 @@ export async function registerRoutes(
   // ── Extract Ideas (LLM) ──
   app.post("/api/extract-ideas", async (req, res) => {
     try {
-      const { transcriptText, notes, brandVoiceId } = req.body;
+      const { transcriptText, notes, brandVoiceId, targetMonth } = req.body;
       if (!transcriptText) return res.status(400).json({ message: "Transcript text is required" });
       if (!brandVoiceId) return res.status(400).json({ message: "brandVoiceId is required" });
+      const now = new Date();
+      const month = targetMonth || `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
 
-      const intake = await storage.createIntake({ transcriptText, notes: notes || "", brandVoiceId });
+      const intake = await storage.createIntake({ transcriptText, notes: notes || "", brandVoiceId, targetMonth: month });
       const bv = await storage.getBrandVoice(brandVoiceId);
       if (!bv) return res.status(404).json({ message: "Brand not found" });
       const prompts = await storage.getPromptTemplates();
@@ -218,7 +233,18 @@ export async function registerRoutes(
     const brandId = parseInt(req.query.brandId as string);
     if (!brandId) return res.status(400).json({ message: "brandId query param required" });
     const drafts = await storage.getPostDraftsByBrand(brandId);
-    res.json(drafts);
+    const allIdeas = await storage.getIdeasByBrand(brandId);
+    const intakes = await storage.getIntakes(brandId);
+    const intakeMap = new Map(intakes.map(i => {
+      const month = i.targetMonth || formatCreatedAtMonth(i.createdAt);
+      return [i.id, month];
+    }));
+    const ideaMonthMap = new Map(allIdeas.map(i => [i.id, intakeMap.get(i.monthlyIntakeId) || formatCreatedAtMonth(i.createdAt)]));
+    const enriched = drafts.map(draft => ({
+      ...draft,
+      targetMonth: ideaMonthMap.get(draft.ideaId) || "",
+    }));
+    res.json(enriched);
   });
 
   app.get("/api/posts/:id", async (req, res) => {

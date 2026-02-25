@@ -27,6 +27,7 @@ export const brandVoice = pgTable("brand_voice", {
 export const monthlyIntake = pgTable("monthly_intake", {
   id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
   brandVoiceId: integer("brand_voice_id").notNull(),
+  targetMonth: text("target_month").notNull().default(""),
   transcriptText: text("transcript_text").notNull(),
   notes: text("notes").notNull().default(""),
   createdAt: timestamp("created_at").notNull().defaultNow(),
@@ -97,6 +98,7 @@ export const insertBrandVoiceSchema = z.object({
 
 export const insertMonthlyIntakeSchema = z.object({
   brandVoiceId: z.number(),
+  targetMonth: z.string().optional().default(""),
   transcriptText: z.string().min(1),
   notes: z.string().optional().default(""),
 });

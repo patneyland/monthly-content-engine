@@ -30,13 +30,16 @@ import { apiRequest } from "@/lib/queryClient";
 import type { PostDraft, BrandVoice } from "@shared/schema";
 import { useState, useEffect } from "react";
 import { useBrand } from "@/lib/brandContext";
+import MonthTabs from "@/components/MonthTabs";
+
+type PostDraftWithMonth = PostDraft & { targetMonth: string };
 
 export default function Posts() {
   const { toast } = useToast();
   const qc = useQueryClient();
   const { activeBrandId, activeBrand } = useBrand();
 
-  const { data: posts = [], isLoading } = useQuery<PostDraft[]>({
+  const { data: allPosts = [], isLoading } = useQuery<PostDraftWithMonth[]>({
     queryKey: ["/api/posts", activeBrandId],
     queryFn: async () => {
       const res = await fetch(`/api/posts?brandId=${activeBrandId}`);
@@ -48,7 +51,19 @@ export default function Posts() {
 
   const postStyles = (activeBrand?.postStyles as { name: string; description: string }[]) || [];
 
+  const [activeMonth, setActiveMonth] = useState<string>("");
   const [selectedPostId, setSelectedPostId] = useState<number | null>(null);
+
+  const months = [...new Set(allPosts.map(p => p.targetMonth).filter(Boolean))];
+  const sortedMonths = [...months].sort((a, b) => b.localeCompare(a));
+  const effectiveMonth = activeMonth && months.includes(activeMonth) ? activeMonth : (sortedMonths[0] || "");
+  const posts = effectiveMonth ? allPosts.filter(p => p.targetMonth === effectiveMonth) : allPosts;
+
+  useEffect(() => {
+    if (effectiveMonth && effectiveMonth !== activeMonth) {
+      setActiveMonth(effectiveMonth);
+    }
+  }, [effectiveMonth]);
   const [editState, setEditState] = useState<{
     caption: string;
     instructions: string;
@@ -59,8 +74,10 @@ export default function Posts() {
   const selectedPost = posts.find(p => p.id === selectedPostId);
 
   useEffect(() => {
-    if (posts.length > 0 && selectedPostId === null) {
+    if (posts.length > 0 && (!selectedPostId || !posts.find(p => p.id === selectedPostId))) {
       setSelectedPostId(posts[0].id);
+    } else if (posts.length === 0) {
+      setSelectedPostId(null);
     }
   }, [posts, selectedPostId]);
 
@@ -157,6 +174,9 @@ export default function Posts() {
       <div className="h-full flex flex-col md:flex-row gap-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
         
         <div className="w-full md:w-64 flex flex-col gap-4 shrink-0">
+          {months.length > 0 && (
+            <MonthTabs months={months} activeMonth={effectiveMonth} onChange={setActiveMonth} />
+          )}
           <div className="flex items-center justify-between px-1">
             <h2 className="font-semibold text-lg">Drafts</h2>
             <Badge variant="outline" className="text-xs font-normal">

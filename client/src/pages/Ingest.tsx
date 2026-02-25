@@ -4,16 +4,35 @@ import Layout from "@/components/Layout";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { UploadCloud, FileText, ArrowRight, Loader2, PenLine } from "lucide-react";
+import { ChevronDown, UploadCloud, FileText, ArrowRight, Loader2, PenLine } from "lucide-react";
+import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useBrand } from "@/lib/brandContext";
 
+function getCurrentMonth() {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+}
+
+function getMonthOptions() {
+  const options: { value: string; label: string }[] = [];
+  const now = new Date();
+  for (let i = -1; i <= 6; i++) {
+    const d = new Date(now.getFullYear(), now.getMonth() + i, 1);
+    const value = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+    const label = d.toLocaleDateString("en-US", { month: "long", year: "numeric" });
+    options.push({ value, label });
+  }
+  return options;
+}
+
 export default function Ingest() {
   const [notes, setNotes] = useState("");
   const [transcriptText, setTranscriptText] = useState("");
   const [file, setFile] = useState<File | null>(null);
+  const [targetMonth, setTargetMonth] = useState(getCurrentMonth());
   const [, setLocation] = useLocation();
   const { toast } = useToast();
   const qc = useQueryClient();
@@ -25,7 +44,7 @@ export default function Ingest() {
       if (file && !text) {
         text = await file.text();
       }
-      const res = await apiRequest("POST", "/api/extract-ideas", { transcriptText: text, notes, brandVoiceId: activeBrandId });
+      const res = await apiRequest("POST", "/api/extract-ideas", { transcriptText: text, notes, brandVoiceId: activeBrandId, targetMonth });
       return res.json();
     },
     onSuccess: (data) => {
@@ -126,6 +145,24 @@ export default function Ingest() {
               />
             </CardContent>
           </Card>
+        </div>
+
+        <div className="space-y-2">
+          <Label htmlFor="target-month" className="text-sm font-medium">Target Month</Label>
+          <div className="relative w-48">
+            <select
+              id="target-month"
+              data-testid="select-target-month"
+              value={targetMonth}
+              onChange={(e) => setTargetMonth(e.target.value)}
+              className="w-full appearance-none rounded-md border border-input bg-background px-3 py-2 pr-8 text-sm ring-offset-background focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
+            >
+              {getMonthOptions().map((opt) => (
+                <option key={opt.value} value={opt.value}>{opt.label}</option>
+              ))}
+            </select>
+            <ChevronDown className="absolute right-2.5 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none" />
+          </div>
         </div>
 
         <div className="flex justify-between items-center pt-4">

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useLocation } from "wouter";
 import Layout from "@/components/Layout";
 import { Button } from "@/components/ui/button";
@@ -21,6 +21,9 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import type { Idea } from "@shared/schema";
 import { useBrand } from "@/lib/brandContext";
+import MonthTabs from "@/components/MonthTabs";
+
+type IdeaWithMonth = Idea & { targetMonth: string };
 
 export default function Ideas() {
   const [, setLocation] = useLocation();
@@ -36,10 +39,12 @@ export default function Ideas() {
   const [editTitle, setEditTitle] = useState("");
   const [editDescription, setEditDescription] = useState("");
   const [editPostStyle, setEditPostStyle] = useState("");
+  const [activeMonth, setActiveMonth] = useState<string>("");
+  const [newTargetMonth, setNewTargetMonth] = useState("");
 
   const postStyles = activeBrand?.postStyles ?? [];
 
-  const { data: ideas = [], isLoading } = useQuery<Idea[]>({
+  const { data: allIdeas = [], isLoading } = useQuery<IdeaWithMonth[]>({
     queryKey: ["/api/ideas", activeBrandId],
     queryFn: async () => {
       const res = await fetch(`/api/ideas?brandId=${activeBrandId}`);
@@ -48,6 +53,17 @@ export default function Ideas() {
     },
     enabled: !!activeBrandId,
   });
+
+  const months = [...new Set(allIdeas.map(i => i.targetMonth).filter(Boolean))];
+  const sortedMonths = [...months].sort((a, b) => b.localeCompare(a));
+  const effectiveMonth = activeMonth && months.includes(activeMonth) ? activeMonth : (sortedMonths[0] || "");
+  const ideas = effectiveMonth ? allIdeas.filter(i => i.targetMonth === effectiveMonth) : allIdeas;
+
+  useEffect(() => {
+    if (effectiveMonth && effectiveMonth !== activeMonth) {
+      setActiveMonth(effectiveMonth);
+    }
+  }, [effectiveMonth]);
 
   const toggleMutation = useMutation({
     mutationFn: async ({ id, included }: { id: number; included: boolean }) => {
@@ -96,7 +112,7 @@ export default function Ideas() {
   });
 
   const addIdeaMutation = useMutation({
-    mutationFn: async (data: { title: string; description: string; brandVoiceId: number; postStyle?: string }) => {
+    mutationFn: async (data: { title: string; description: string; brandVoiceId: number; postStyle?: string; targetMonth?: string }) => {
       const res = await apiRequest("POST", "/api/ideas/manual", data);
       return res.json();
     },
@@ -239,6 +255,7 @@ export default function Ideas() {
       description: newDescription.trim(),
       brandVoiceId: activeBrandId!,
       postStyle: newPostStyle || undefined,
+      targetMonth: newTargetMonth || effectiveMonth || undefined,
     });
   };
 
@@ -272,7 +289,7 @@ export default function Ideas() {
             </Button>
             <Button
               data-testid="button-add-idea"
-              onClick={() => setAddDialogOpen(true)}
+              onClick={() => { setNewTargetMonth(effectiveMonth); setAddDialogOpen(true); }}
               variant="outline"
             >
               <Plus className="mr-2 h-4 w-4" />
@@ -280,6 +297,10 @@ export default function Ideas() {
             </Button>
           </div>
         </div>
+
+        {months.length > 0 && (
+          <MonthTabs months={months} activeMonth={effectiveMonth} onChange={setActiveMonth} />
+        )}
 
         {ideas.length === 0 ? (
           <Card className="border-dashed">
@@ -289,7 +310,7 @@ export default function Ideas() {
               <p className="text-muted-foreground mb-4">Upload a transcript on the Ingest page to extract ideas, or add one manually.</p>
               <div className="flex gap-3">
                 <Button data-testid="button-go-to-ingest" onClick={() => setLocation("/")}>Go to Ingest</Button>
-                <Button data-testid="button-add-idea-empty" variant="outline" onClick={() => setAddDialogOpen(true)}>
+                <Button data-testid="button-add-idea-empty" variant="outline" onClick={() => { setNewTargetMonth(effectiveMonth); setAddDialogOpen(true); }}>
                   <Plus className="mr-2 h-4 w-4" />
                   Add Idea
                 </Button>
@@ -425,6 +446,19 @@ export default function Ideas() {
                 value={newDescription}
                 onChange={(e) => setNewDescription(e.target.value)}
               />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="idea-target-month">Target Month</Label>
+              <div className="relative">
+                <input
+                  id="idea-target-month"
+                  data-testid="input-idea-target-month"
+                  type="month"
+                  value={newTargetMonth}
+                  onChange={(e) => setNewTargetMonth(e.target.value)}
+                  className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
+                />
+              </div>
             </div>
             {postStyles.length > 0 && (
               <div className="space-y-2">
