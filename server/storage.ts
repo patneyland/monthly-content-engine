@@ -43,6 +43,7 @@ export interface IStorage {
   getPostDraftsByBrand(brandVoiceId: number): Promise<PostDraft[]>;
   getPostDraft(id: number): Promise<PostDraft | undefined>;
   updatePostDraft(id: number, data: Partial<InsertPostDraft & { status: string; loomlyPostId: string | null; loomlyUrl: string | null }>): Promise<PostDraft>;
+  deletePostDraft(id: number): Promise<void>;
 
   getIntegrationSettings(): Promise<IntegrationSettings>;
   upsertIntegrationSettings(data: InsertIntegrationSettings): Promise<IntegrationSettings>;
@@ -187,6 +188,10 @@ export class DatabaseStorage implements IStorage {
       .where(eq(postDrafts.id, id))
       .returning();
     return row;
+  }
+
+  async deletePostDraft(id: number): Promise<void> {
+    await db.delete(postDrafts).where(eq(postDrafts.id, id));
   }
 
   async getIntegrationSettings(): Promise<IntegrationSettings> {

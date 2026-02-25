@@ -14,7 +14,8 @@ import {
   Clock,
   Type,
   Loader2,
-  Inbox
+  Inbox,
+  Trash2
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
@@ -117,6 +118,20 @@ export default function Posts() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["/api/posts"] });
       toast({ title: "Sent", description: "Draft sent to Social Media Manager." });
+    },
+    onError: (err: Error) => {
+      toast({ title: "Error", description: err.message, variant: "destructive" });
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: async (id: number) => {
+      await apiRequest("DELETE", `/api/posts/${id}`);
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["/api/posts"] });
+      setSelectedPostId(null);
+      toast({ title: "Deleted", description: "Draft has been deleted." });
     },
     onError: (err: Error) => {
       toast({ title: "Error", description: err.message, variant: "destructive" });
@@ -238,6 +253,10 @@ export default function Posts() {
                   </Badge>
                 </div>
                 <div className="flex items-center gap-2">
+                  <Button data-testid="button-delete-post" variant="ghost" size="sm" className="text-destructive hover:text-destructive hover:bg-destructive/10" onClick={() => deleteMutation.mutate(selectedPost.id)} disabled={deleteMutation.isPending}>
+                    {deleteMutation.isPending ? <Loader2 className="size-4 mr-2 animate-spin" /> : <Trash2 className="size-4 mr-2" />}
+                    Delete
+                  </Button>
                   <Button data-testid="button-save-post" variant="ghost" size="sm" onClick={() => saveMutation.mutate()} disabled={saveMutation.isPending}>
                     {saveMutation.isPending ? <Loader2 className="size-4 mr-2 animate-spin" /> : <Save className="size-4 mr-2" />}
                     Save

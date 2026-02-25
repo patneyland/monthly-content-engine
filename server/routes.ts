@@ -354,6 +354,15 @@ export async function registerRoutes(
     res.json({ success: true, cleared: count });
   });
 
+  app.delete("/api/posts/:id", async (req, res) => {
+    const id = parseInt(req.params.id);
+    if (isNaN(id)) return res.status(400).json({ message: "Invalid post ID" });
+    const post = await storage.getPostDraft(id);
+    if (!post) return res.status(404).json({ message: "Post draft not found" });
+    await storage.deletePostDraft(id);
+    res.json({ success: true });
+  });
+
   // ── Integration Settings ──
   app.get("/api/settings", async (_req, res) => {
     const settings = await storage.getIntegrationSettings();
