@@ -15,7 +15,7 @@ import {
   DialogTitle,
   DialogFooter,
 } from "@/components/ui/dialog";
-import { Sparkles, ArrowRight, Loader2, Inbox, ChevronDown, Plus, CheckSquare } from "lucide-react";
+import { Sparkles, ArrowRight, Loader2, Inbox, ChevronDown, Plus, CheckSquare, Pencil, Trash2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
@@ -31,6 +31,11 @@ export default function Ideas() {
   const [newTitle, setNewTitle] = useState("");
   const [newDescription, setNewDescription] = useState("");
   const [newPostStyle, setNewPostStyle] = useState("");
+  const [editDialogOpen, setEditDialogOpen] = useState(false);
+  const [editingIdea, setEditingIdea] = useState<Idea | null>(null);
+  const [editTitle, setEditTitle] = useState("");
+  const [editDescription, setEditDescription] = useState("");
+  const [editPostStyle, setEditPostStyle] = useState("");
 
   const postStyles = activeBrand?.postStyles ?? [];
 
@@ -108,6 +113,36 @@ export default function Ideas() {
     },
   });
 
+  const editIdeaMutation = useMutation({
+    mutationFn: async ({ id, title, description, postStyle }: { id: number; title: string; description: string; postStyle: string | null }) => {
+      const res = await apiRequest("PATCH", `/api/ideas/${id}`, { title, description, postStyle });
+      return res.json();
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["/api/ideas", activeBrandId] });
+      toast({ title: "Idea Updated", description: "Your idea has been updated." });
+      setEditDialogOpen(false);
+      setEditingIdea(null);
+    },
+    onError: (err: Error) => {
+      toast({ title: "Error", description: err.message, variant: "destructive" });
+    },
+  });
+
+  const deleteIdeaMutation = useMutation({
+    mutationFn: async (id: number) => {
+      const res = await apiRequest("DELETE", `/api/ideas/${id}`);
+      return res.json();
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["/api/ideas", activeBrandId] });
+      toast({ title: "Idea Deleted", description: "The idea has been removed." });
+    },
+    onError: (err: Error) => {
+      toast({ title: "Error", description: err.message, variant: "destructive" });
+    },
+  });
+
   const generateMutation = useMutation({
     mutationFn: async (ideaIds: number[]) => {
       const res = await apiRequest("POST", "/api/generate-posts", { ideaIds, brandVoiceId: activeBrandId });
@@ -155,6 +190,31 @@ export default function Ideas() {
   const handleSelectAll = () => {
     const ids = ideas.map(i => i.id);
     selectAllMutation.mutate({ ids, included: !allSelected });
+  };
+
+  const openEditDialog = (idea: Idea) => {
+    setEditingIdea(idea);
+    setEditTitle(idea.title);
+    setEditDescription(idea.description ?? "");
+    setEditPostStyle(idea.postStyle ?? "");
+    setEditDialogOpen(true);
+  };
+
+  const handleEditIdea = () => {
+    if (!editingIdea || !editTitle.trim()) {
+      toast({ title: "Title required", description: "Please enter a title for your idea.", variant: "destructive" });
+      return;
+    }
+    editIdeaMutation.mutate({
+      id: editingIdea.id,
+      title: editTitle.trim(),
+      description: editDescription.trim(),
+      postStyle: editPostStyle || null,
+    });
+  };
+
+  const handleDeleteIdea = (id: number) => {
+    deleteIdeaMutation.mutate(id);
   };
 
   const handleGenerate = () => {
@@ -258,10 +318,26 @@ export default function Ideas() {
                       <Badge variant="secondary" className="mb-2">Extracted</Badge>
                       <CardTitle className="text-lg leading-tight">{idea.title}</CardTitle>
                     </div>
-                    <Checkbox 
-                      checked={idea.included} 
-                      className="mt-1 data-[state=checked]:bg-primary data-[state=checked]:border-primary"
-                    />
+                    <div className="flex items-center gap-2">
+                      <button
+                        data-testid={`button-edit-idea-${idea.id}`}
+                        onClick={(e) => { e.stopPropagation(); openEditDialog(idea); }}
+                        className="opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded hover:bg-muted"
+                      >
+                        <Pencil className="size-3.5 text-muted-foreground" />
+                      </button>
+                      <button
+                        data-testid={`button-delete-idea-${idea.id}`}
+                        onClick={(e) => { e.stopPropagation(); handleDeleteIdea(idea.id); }}
+                        className="opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded hover:bg-destructive/10"
+                      >
+                        <Trash2 className="size-3.5 text-destructive" />
+                      </button>
+                      <Checkbox 
+                        checked={idea.included} 
+                        className="mt-1 data-[state=checked]:bg-primary data-[state=checked]:border-primary"
+                      />
+                    </div>
                   </CardHeader>
                   <CardContent className="space-y-3">
                     <p className="text-sm text-muted-foreground leading-relaxed">
@@ -394,6 +470,80 @@ export default function Ideas() {
                 </>
               ) : (
                 "Add Idea"
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={editDialogOpen} onOpenChange={(open) => { setEditDialogOpen(open); if (!open) setEditingIdea(null); }}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Edit Idea</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-2">
+            <div className="space-y-2">
+              <Label htmlFor="edit-idea-title">Title</Label>
+              <Input
+                id="edit-idea-title"
+                data-testid="input-edit-idea-title"
+                value={editTitle}
+                onChange={(e) => setEditTitle(e.target.value)}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="edit-idea-description">Description</Label>
+              <Textarea
+                id="edit-idea-description"
+                data-testid="input-edit-idea-description"
+                rows={3}
+                value={editDescription}
+                onChange={(e) => setEditDescription(e.target.value)}
+              />
+            </div>
+            {postStyles.length > 0 && (
+              <div className="space-y-2">
+                <Label htmlFor="edit-idea-post-style">Post Type</Label>
+                <div className="relative">
+                  <select
+                    id="edit-idea-post-style"
+                    data-testid="select-edit-idea-post-style"
+                    value={editPostStyle}
+                    onChange={(e) => setEditPostStyle(e.target.value)}
+                    className="w-full appearance-none rounded-md border border-input bg-background px-3 py-2 pr-8 text-sm ring-offset-background focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
+                  >
+                    <option value="">Select a post type...</option>
+                    {postStyles.map((style) => (
+                      <option key={style.name} value={style.name}>
+                        {style.name}
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDown className="absolute right-2.5 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none" />
+                </div>
+              </div>
+            )}
+          </div>
+          <DialogFooter>
+            <Button
+              data-testid="button-cancel-edit-idea"
+              variant="outline"
+              onClick={() => { setEditDialogOpen(false); setEditingIdea(null); }}
+            >
+              Cancel
+            </Button>
+            <Button
+              data-testid="button-save-edit-idea"
+              onClick={handleEditIdea}
+              disabled={editIdeaMutation.isPending}
+            >
+              {editIdeaMutation.isPending ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  Saving...
+                </>
+              ) : (
+                "Save Changes"
               )}
             </Button>
           </DialogFooter>

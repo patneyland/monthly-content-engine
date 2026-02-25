@@ -37,6 +37,7 @@ export interface IStorage {
   getIdeasByIntake(intakeId: number): Promise<Idea[]>;
   getIdeasByBrand(brandVoiceId: number): Promise<Idea[]>;
   updateIdea(id: number, data: Partial<InsertIdea>): Promise<Idea>;
+  deleteIdea(id: number): Promise<void>;
 
   createPostDraft(data: InsertPostDraft): Promise<PostDraft>;
   getPostDraftsByBrand(brandVoiceId: number): Promise<PostDraft[]>;
@@ -153,6 +154,11 @@ export class DatabaseStorage implements IStorage {
   async updateIdea(id: number, data: Partial<InsertIdea>): Promise<Idea> {
     const [row] = await db.update(ideas).set(data).where(eq(ideas.id, id)).returning();
     return row;
+  }
+
+  async deleteIdea(id: number): Promise<void> {
+    await db.delete(postDrafts).where(eq(postDrafts.ideaId, id));
+    await db.delete(ideas).where(eq(ideas.id, id));
   }
 
   async createPostDraft(data: InsertPostDraft): Promise<PostDraft> {

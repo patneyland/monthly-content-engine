@@ -105,6 +105,12 @@ export async function registerRoutes(
     res.json(updated);
   });
 
+  app.delete("/api/ideas/:id", async (req, res) => {
+    const id = parseInt(req.params.id);
+    await storage.deleteIdea(id);
+    res.json({ success: true });
+  });
+
   app.post("/api/ideas", async (req, res) => {
     const parsed = insertIdeaSchema.safeParse(req.body);
     if (!parsed.success) return res.status(400).json({ message: parsed.error.message });
