@@ -82,11 +82,26 @@ export default function Layout({ children, fullWidth }: { children: React.ReactN
   return (
     <div className="flex h-screen w-full bg-background font-sans text-foreground overflow-hidden">
       <aside className="w-64 bg-sidebar border-r border-sidebar-border flex flex-col shrink-0 transition-all duration-300">
-        <div className="p-6 flex items-center gap-3">
-          <div className="size-8 rounded-lg bg-sidebar-primary flex items-center justify-center text-sidebar-primary-foreground font-bold text-lg shadow-lg shadow-sidebar-primary/20">
-            M
-          </div>
-          <span className="font-semibold text-sidebar-foreground tracking-tight text-lg">Monthly.Content</span>
+        <div
+          className="p-6 flex items-center gap-3 transition-colors duration-300"
+          style={activeBrand?.primaryColor ? { backgroundColor: activeBrand.primaryColor } : undefined}
+        >
+          {activeBrand?.logoUrl ? (
+            <div className="size-8 rounded-lg bg-white/20 flex items-center justify-center overflow-hidden shrink-0">
+              <img
+                src={activeBrand.logoUrl}
+                alt={activeBrand.name}
+                className="max-w-full max-h-full object-contain"
+              />
+            </div>
+          ) : (
+            <div className="size-8 rounded-lg bg-white/20 flex items-center justify-center text-white font-bold text-lg shrink-0">
+              {activeBrand ? getInitials(activeBrand.name) : "M"}
+            </div>
+          )}
+          <span className="font-semibold tracking-tight text-lg truncate text-white">
+            {activeBrand?.name || "Monthly.Content"}
+          </span>
         </div>
 
         <nav className="flex-1 px-4 py-6 space-y-1">
