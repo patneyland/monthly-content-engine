@@ -31,12 +31,16 @@ export default function BrandVoice() {
 
   const [voice, setVoice] = useState<{
     name: string;
+    logoUrl: string;
+    primaryColor: string;
     overviewText: string;
     writingStyleText: string;
     strictRulesText: string;
     postStyles: { name: string; description: string }[];
   }>({
     name: "",
+    logoUrl: "",
+    primaryColor: "#000000",
     overviewText: "",
     writingStyleText: "",
     strictRulesText: "",
@@ -47,6 +51,8 @@ export default function BrandVoice() {
     if (serverVoice) {
       setVoice({
         name: serverVoice.name,
+        logoUrl: serverVoice.logoUrl || "",
+        primaryColor: serverVoice.primaryColor || "#000000",
         overviewText: serverVoice.overviewText || "",
         writingStyleText: serverVoice.writingStyleText || "",
         strictRulesText: serverVoice.strictRulesText || "",
@@ -136,16 +142,64 @@ export default function BrandVoice() {
           <TabsContent value="overview" className="space-y-6">
             <Card>
               <CardHeader>
-                <CardTitle>Brand Name</CardTitle>
-                <CardDescription>The name used to identify this brand/client.</CardDescription>
+                <CardTitle>Brand Identity</CardTitle>
+                <CardDescription>The name, logo, and primary color for this brand/client.</CardDescription>
               </CardHeader>
-              <CardContent>
-                <Input
-                  data-testid="input-brand-name"
-                  value={voice.name}
-                  onChange={(e) => setVoice({...voice, name: e.target.value})}
-                  className="max-w-md"
-                />
+              <CardContent className="space-y-6">
+                <div className="space-y-2">
+                  <Label htmlFor="brand-name">Brand Name</Label>
+                  <Input
+                    id="brand-name"
+                    data-testid="input-brand-name"
+                    value={voice.name}
+                    onChange={(e) => setVoice({...voice, name: e.target.value})}
+                    className="max-w-md"
+                  />
+                </div>
+
+                <div className="flex flex-col md:flex-row gap-6">
+                  <div className="flex-1 space-y-2">
+                    <Label htmlFor="brand-logo">Logo URL</Label>
+                    <Input
+                      id="brand-logo"
+                      data-testid="input-brand-logo"
+                      value={voice.logoUrl}
+                      onChange={(e) => setVoice({...voice, logoUrl: e.target.value})}
+                      placeholder="https://example.com/logo.png"
+                    />
+                    {voice.logoUrl && (
+                      <div className="mt-2 w-16 h-16 rounded-lg border bg-muted/30 flex items-center justify-center overflow-hidden">
+                        <img
+                          src={voice.logoUrl}
+                          alt="Brand logo preview"
+                          className="max-w-full max-h-full object-contain"
+                          onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
+                        />
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="brand-color">Primary Color</Label>
+                    <div className="flex items-center gap-3">
+                      <input
+                        id="brand-color"
+                        data-testid="input-brand-color"
+                        type="color"
+                        value={voice.primaryColor}
+                        onChange={(e) => setVoice({...voice, primaryColor: e.target.value})}
+                        className="w-10 h-10 rounded-md border cursor-pointer p-0.5"
+                      />
+                      <Input
+                        data-testid="input-brand-color-hex"
+                        value={voice.primaryColor}
+                        onChange={(e) => setVoice({...voice, primaryColor: e.target.value})}
+                        className="w-32"
+                        placeholder="#000000"
+                      />
+                    </div>
+                  </div>
+                </div>
               </CardContent>
             </Card>
 

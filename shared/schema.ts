@@ -6,6 +6,8 @@ import { z } from "zod";
 export const brandVoice = pgTable("brand_voice", {
   id: integer("id").primaryKey().generatedByDefaultAsIdentity(),
   name: text("name").notNull().default("Default Brand"),
+  logoUrl: text("logo_url").notNull().default(""),
+  primaryColor: text("primary_color").notNull().default("#000000"),
   mission: text("mission").notNull().default(""),
   audience: text("audience").notNull().default(""),
   tone: jsonb("tone").notNull().default(sql`'[]'::jsonb`).$type<string[]>(),
@@ -76,6 +78,8 @@ export const promptTemplates = pgTable("prompt_templates", {
 // Insert schemas
 export const insertBrandVoiceSchema = z.object({
   name: z.string().min(1).optional(),
+  logoUrl: z.string().optional(),
+  primaryColor: z.string().optional(),
   mission: z.string().optional(),
   audience: z.string().optional(),
   tone: z.array(z.string()).optional(),
