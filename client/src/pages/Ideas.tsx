@@ -15,7 +15,7 @@ import {
   DialogTitle,
   DialogFooter,
 } from "@/components/ui/dialog";
-import { Sparkles, ArrowRight, Loader2, Inbox, ChevronDown, Plus } from "lucide-react";
+import { Sparkles, ArrowRight, Loader2, Inbox, ChevronDown, Plus, CheckSquare } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
@@ -126,7 +126,36 @@ export default function Ideas() {
     },
   });
 
+  const selectAllMutation = useMutation({
+    mutationFn: async ({ ids, included }: { ids: number[]; included: boolean }) => {
+      const res = await apiRequest("PATCH", "/api/ideas/bulk", { ids, included });
+      return res.json();
+    },
+    onMutate: async ({ ids, included }) => {
+      await qc.cancelQueries({ queryKey: ["/api/ideas", activeBrandId] });
+      const previous = qc.getQueryData<Idea[]>(["/api/ideas", activeBrandId]);
+      qc.setQueryData<Idea[]>(["/api/ideas", activeBrandId], (old) =>
+        old?.map((idea) => (ids.includes(idea.id) ? { ...idea, included } : idea))
+      );
+      return { previous };
+    },
+    onError: (_err, _vars, context) => {
+      if (context?.previous) {
+        qc.setQueryData(["/api/ideas", activeBrandId], context.previous);
+      }
+    },
+    onSettled: () => {
+      qc.invalidateQueries({ queryKey: ["/api/ideas", activeBrandId] });
+    },
+  });
+
   const selectedIds = ideas.filter(i => i.included).map(i => i.id);
+  const allSelected = ideas.length > 0 && selectedIds.length === ideas.length;
+
+  const handleSelectAll = () => {
+    const ids = ideas.map(i => i.id);
+    selectAllMutation.mutate({ ids, included: !allSelected });
+  };
 
   const handleGenerate = () => {
     if (selectedIds.length === 0) {
@@ -171,15 +200,25 @@ export default function Ideas() {
             <h1 data-testid="text-page-title" className="text-3xl font-bold tracking-tight text-foreground">Review Ideas</h1>
             <p className="text-muted-foreground mt-2 text-lg">Select the best concepts to turn into LinkedIn posts.</p>
           </div>
-          <Button
-            data-testid="button-add-idea"
-            onClick={() => setAddDialogOpen(true)}
-            variant="outline"
-            className="shrink-0"
-          >
-            <Plus className="mr-2 h-4 w-4" />
-            Add Idea
-          </Button>
+          <div className="flex gap-2 shrink-0">
+            <Button
+              data-testid="button-select-all"
+              onClick={handleSelectAll}
+              variant="outline"
+              disabled={ideas.length === 0}
+            >
+              <CheckSquare className="mr-2 h-4 w-4" />
+              {allSelected ? "Deselect All" : "Select All"}
+            </Button>
+            <Button
+              data-testid="button-add-idea"
+              onClick={() => setAddDialogOpen(true)}
+              variant="outline"
+            >
+              <Plus className="mr-2 h-4 w-4" />
+              Add Idea
+            </Button>
+          </div>
         </div>
 
         {ideas.length === 0 ? (

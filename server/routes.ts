@@ -92,6 +92,13 @@ export async function registerRoutes(
     res.json(ideaList);
   });
 
+  app.patch("/api/ideas/bulk", async (req, res) => {
+    const { ids, included } = req.body as { ids: number[]; included: boolean };
+    if (!Array.isArray(ids)) return res.status(400).json({ message: "ids must be an array" });
+    const results = await Promise.all(ids.map(id => storage.updateIdea(id, { included })));
+    res.json(results);
+  });
+
   app.patch("/api/ideas/:id", async (req, res) => {
     const id = parseInt(req.params.id);
     const updated = await storage.updateIdea(id, req.body);
