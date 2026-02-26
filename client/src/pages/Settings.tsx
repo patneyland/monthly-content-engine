@@ -7,6 +7,13 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { Save, CheckCircle2, Loader2, Zap, AlertCircle, Pencil, Eye, Trash2, Lightbulb, PenTool } from "lucide-react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -33,10 +40,28 @@ export default function Settings() {
     loomlyToken: "",
   });
 
+  const AVAILABLE_MODELS = [
+    { value: "openai/gpt-4o-mini", label: "GPT-4o Mini" },
+    { value: "openai/gpt-4o", label: "GPT-4o" },
+    { value: "openai/gpt-4.1", label: "GPT-4.1" },
+    { value: "openai/gpt-4.1-mini", label: "GPT-4.1 Mini" },
+    { value: "openai/gpt-4.1-nano", label: "GPT-4.1 Nano" },
+    { value: "anthropic/claude-sonnet-4", label: "Claude Sonnet 4" },
+    { value: "anthropic/claude-3.5-sonnet", label: "Claude 3.5 Sonnet" },
+    { value: "anthropic/claude-3.5-haiku", label: "Claude 3.5 Haiku" },
+    { value: "google/gemini-2.5-flash-preview", label: "Gemini 2.5 Flash" },
+    { value: "google/gemini-2.5-pro-preview", label: "Gemini 2.5 Pro" },
+    { value: "deepseek/deepseek-chat-v3-0324", label: "DeepSeek V3" },
+    { value: "meta-llama/llama-4-maverick", label: "Llama 4 Maverick" },
+  ];
+
   const [promptsForm, setPromptsForm] = useState({
     ideaExtractionPrompt: "",
     postGenerationPrompt: "",
     postRegenerationPrompt: "",
+    ideaExtractionModel: "openai/gpt-4o-mini",
+    postGenerationModel: "openai/gpt-4o-mini",
+    postRegenerationModel: "openai/gpt-4o-mini",
   });
 
   const [editingPrompt, setEditingPrompt] = useState<{
@@ -70,6 +95,9 @@ export default function Settings() {
         ideaExtractionPrompt: prompts.ideaExtractionPrompt,
         postGenerationPrompt: prompts.postGenerationPrompt,
         postRegenerationPrompt: prompts.postRegenerationPrompt,
+        ideaExtractionModel: prompts.ideaExtractionModel || "openai/gpt-4o-mini",
+        postGenerationModel: prompts.postGenerationModel || "openai/gpt-4o-mini",
+        postRegenerationModel: prompts.postRegenerationModel || "openai/gpt-4o-mini",
       });
     }
   }, [prompts]);
@@ -214,19 +242,39 @@ export default function Settings() {
           </CardHeader>
           <CardContent className="space-y-1">
             {([
-              { key: "ideaExtractionPrompt" as const, label: "Idea Extraction Prompt" },
-              { key: "postGenerationPrompt" as const, label: "Post Generation Prompt" },
-              { key: "postRegenerationPrompt" as const, label: "Post Regeneration Prompt" },
+              { key: "ideaExtractionPrompt" as const, modelKey: "ideaExtractionModel" as const, label: "Idea Extraction Prompt" },
+              { key: "postGenerationPrompt" as const, modelKey: "postGenerationModel" as const, label: "Post Generation Prompt" },
+              { key: "postRegenerationPrompt" as const, modelKey: "postRegenerationModel" as const, label: "Post Regeneration Prompt" },
             ]).map((item) => (
-              <button
-                key={item.key}
-                data-testid={`button-edit-${item.key}`}
-                className="w-full flex items-center justify-between px-4 py-3 rounded-lg hover:bg-muted/50 transition-colors text-left group"
-                onClick={() => setEditingPrompt({ key: item.key, label: item.label, value: promptsForm[item.key] })}
-              >
-                <span className="text-sm font-medium">{item.label}</span>
-                <Pencil className="size-4 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
-              </button>
+              <div key={item.key} className="flex items-center gap-2 px-4 py-3 rounded-lg hover:bg-muted/50 transition-colors group">
+                <button
+                  data-testid={`button-edit-${item.key}`}
+                  className="flex-1 flex items-center justify-between text-left"
+                  onClick={() => setEditingPrompt({ key: item.key, label: item.label, value: promptsForm[item.key] })}
+                >
+                  <span className="text-sm font-medium">{item.label}</span>
+                  <Pencil className="size-4 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
+                </button>
+                <Select
+                  value={promptsForm[item.modelKey]}
+                  onValueChange={(val) => {
+                    const updated = { ...promptsForm, [item.modelKey]: val };
+                    setPromptsForm(updated);
+                    savePromptsMutation.mutate(updated);
+                  }}
+                >
+                  <SelectTrigger data-testid={`select-model-${item.key}`} className="w-[180px] h-8 text-xs shrink-0">
+                    <SelectValue placeholder="Select model" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {AVAILABLE_MODELS.map((m) => (
+                      <SelectItem key={m.value} value={m.value} className="text-xs">
+                        {m.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
             ))}
             <div className="pt-3">
               <Button

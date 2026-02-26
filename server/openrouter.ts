@@ -2,14 +2,14 @@ import type { BrandVoice, PromptTemplates } from "@shared/schema";
 
 const OPENROUTER_API_URL = "https://openrouter.ai/api/v1/chat/completions";
 
-async function callOpenRouter(messages: { role: string; content: string }[], jsonMode = true): Promise<string> {
+async function callOpenRouter(messages: { role: string; content: string }[], jsonMode = true, model = "openai/gpt-4o-mini"): Promise<string> {
   const apiKey = process.env.OPENROUTER_API_KEY;
   if (!apiKey) {
     throw new Error("OPENROUTER_API_KEY is not set");
   }
 
   const body: Record<string, unknown> = {
-    model: "openai/gpt-4o-mini",
+    model,
     messages,
     temperature: 0.7,
     max_tokens: 4000,
@@ -94,7 +94,7 @@ export async function extractIdeas(
     { role: "user", content: `TRANSCRIPT:\n${transcript}\n\nNOTES:\n${notes || "None provided."}\n\nRespond in json format.` },
   ];
 
-  const raw = await callOpenRouter(messages);
+  const raw = await callOpenRouter(messages, true, prompts.ideaExtractionModel || "openai/gpt-4o-mini");
   const parsed = JSON.parse(raw);
   return parsed.ideas || [];
 }
@@ -123,7 +123,7 @@ export async function generatePost(
     { role: "user", content: `IDEA TITLE: ${ideaTitle}\nIDEA DESCRIPTION: ${ideaDescription}\n\nADDITIONAL INSTRUCTIONS: ${instructions || "None."}\n\nRespond in json format.` },
   ];
 
-  const raw = await callOpenRouter(messages);
+  const raw = await callOpenRouter(messages, true, prompts.postGenerationModel || "openai/gpt-4o-mini");
   return JSON.parse(raw);
 }
 
@@ -151,7 +151,7 @@ export async function regeneratePost(
     { role: "user", content: `CURRENT DRAFT:\n${currentCaption}\n\nIDEA TITLE: ${ideaTitle}\n\nADDITIONAL INSTRUCTIONS: ${instructions || "None."}\n\nRespond in json format.` },
   ];
 
-  const raw = await callOpenRouter(messages);
+  const raw = await callOpenRouter(messages, true, prompts.postRegenerationModel || "openai/gpt-4o-mini");
   return JSON.parse(raw);
 }
 

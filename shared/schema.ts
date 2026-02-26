@@ -73,6 +73,9 @@ export const promptTemplates = pgTable("prompt_templates", {
   ideaExtractionPrompt: text("idea_extraction_prompt").notNull().default(""),
   postGenerationPrompt: text("post_generation_prompt").notNull().default(""),
   postRegenerationPrompt: text("post_regeneration_prompt").notNull().default(""),
+  ideaExtractionModel: text("idea_extraction_model").notNull().default("openai/gpt-4o-mini"),
+  postGenerationModel: text("post_generation_model").notNull().default("openai/gpt-4o-mini"),
+  postRegenerationModel: text("post_regeneration_model").notNull().default("openai/gpt-4o-mini"),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
 
@@ -134,6 +137,9 @@ export const insertPromptTemplatesSchema = z.object({
   ideaExtractionPrompt: z.string().optional().default(""),
   postGenerationPrompt: z.string().optional().default(""),
   postRegenerationPrompt: z.string().optional().default(""),
+  ideaExtractionModel: z.string().optional().default("openai/gpt-4o-mini"),
+  postGenerationModel: z.string().optional().default("openai/gpt-4o-mini"),
+  postRegenerationModel: z.string().optional().default("openai/gpt-4o-mini"),
 });
 
 // Types

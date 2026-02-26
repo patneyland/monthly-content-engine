@@ -4,6 +4,7 @@
 A full-stack application that processes monthly call transcripts into LinkedIn posts. It extracts ideas from transcripts using AI (via OpenRouter), generates post drafts, manages brand voice guidelines with detailed post style definitions, and integrates with Loomly for publishing. Supports multiple brands/clients with a brand selector in the sidebar.
 
 ## Recent Changes
+- 2026-02-26: Added per-prompt model selection — each prompt template (idea extraction, post generation, post regeneration) now has its own model dropdown on Settings page. Models stored in prompt_templates table (ideaExtractionModel, postGenerationModel, postRegenerationModel columns). OpenRouter calls use the corresponding model per prompt.
 - 2026-02-25: Added individual draft deletion — DELETE /api/posts/:id endpoint, deletePostDraft in storage, delete button in Posts editor header
 - 2026-02-25: Added month-based organization — monthly_intake now has targetMonth (YYYY-MM) field. Ideas and Posts pages have MonthTabs for filtering by month. Ingest page has target month picker. Manual idea creation accepts targetMonth. API responses for ideas/posts enriched with targetMonth. Legacy data falls back to createdAt-derived month.
 - 2026-02-20: Simplified Brand Voice page — first 3 tabs (Overview, Writing Style, Strict Rules) now use free-form textboxes instead of structured inputs. New DB columns: overview_text, writing_style_text, strict_rules_text. buildBrandContext uses new fields with fallback to legacy structured fields. Old columns retained for backward compat.
