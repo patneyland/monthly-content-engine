@@ -40,20 +40,15 @@ export default function Settings() {
     loomlyToken: "",
   });
 
-  const AVAILABLE_MODELS = [
-    { value: "openai/gpt-4o-mini", label: "GPT-4o Mini" },
-    { value: "openai/gpt-4o", label: "GPT-4o" },
-    { value: "openai/gpt-4.1", label: "GPT-4.1" },
-    { value: "openai/gpt-4.1-mini", label: "GPT-4.1 Mini" },
-    { value: "openai/gpt-4.1-nano", label: "GPT-4.1 Nano" },
-    { value: "anthropic/claude-sonnet-4", label: "Claude Sonnet 4" },
-    { value: "anthropic/claude-3.5-sonnet", label: "Claude 3.5 Sonnet" },
-    { value: "anthropic/claude-3.5-haiku", label: "Claude 3.5 Haiku" },
-    { value: "google/gemini-2.5-flash-preview", label: "Gemini 2.5 Flash" },
-    { value: "google/gemini-2.5-pro-preview", label: "Gemini 2.5 Pro" },
-    { value: "deepseek/deepseek-chat-v3-0324", label: "DeepSeek V3" },
-    { value: "meta-llama/llama-4-maverick", label: "Llama 4 Maverick" },
-  ];
+  const { data: availableModels = [] } = useQuery<{ id: string; name: string }[]>({
+    queryKey: ["/api/models"],
+    queryFn: async () => {
+      const res = await fetch("/api/models");
+      if (!res.ok) throw new Error("Failed to fetch models");
+      return res.json();
+    },
+    staleTime: 1000 * 60 * 60,
+  });
 
   const [promptsForm, setPromptsForm] = useState({
     ideaExtractionPrompt: "",
@@ -263,13 +258,13 @@ export default function Settings() {
                     savePromptsMutation.mutate(updated);
                   }}
                 >
-                  <SelectTrigger data-testid={`select-model-${item.key}`} className="w-[180px] h-8 text-xs shrink-0">
+                  <SelectTrigger data-testid={`select-model-${item.key}`} className="w-[220px] h-8 text-xs shrink-0">
                     <SelectValue placeholder="Select model" />
                   </SelectTrigger>
                   <SelectContent>
-                    {AVAILABLE_MODELS.map((m) => (
-                      <SelectItem key={m.value} value={m.value} className="text-xs">
-                        {m.label}
+                    {availableModels.map((m) => (
+                      <SelectItem key={m.id} value={m.id} className="text-xs">
+                        {m.name}
                       </SelectItem>
                     ))}
                   </SelectContent>

@@ -395,6 +395,34 @@ export async function registerRoutes(
     res.json(prompts);
   });
 
+  // ── OpenRouter Models ──
+  let cachedModels: { data: any[]; fetchedAt: number } | null = null;
+  const MODEL_CACHE_TTL = 1000 * 60 * 60;
+
+  app.get("/api/models", async (_req, res) => {
+    try {
+      if (cachedModels && Date.now() - cachedModels.fetchedAt < MODEL_CACHE_TTL) {
+        return res.json(cachedModels.data);
+      }
+      const response = await fetch("https://openrouter.ai/api/v1/models");
+      if (!response.ok) throw new Error(`OpenRouter API error: ${response.status}`);
+      const json = await response.json() as { data: any[] };
+      const topProviders = ["openai", "anthropic", "google", "meta-llama", "deepseek", "mistralai", "x-ai", "cohere", "qwen"];
+      const models = json.data
+        .filter((m: any) => {
+          const provider = m.id.split("/")[0];
+          return topProviders.includes(provider);
+        })
+        .filter((m: any) => !m.id.includes(":free") && !m.id.includes(":extended"))
+        .map((m: any) => ({ id: m.id, name: m.name }))
+        .sort((a: any, b: any) => a.name.localeCompare(b.name));
+      cachedModels = { data: models, fetchedAt: Date.now() };
+      res.json(models);
+    } catch (err: any) {
+      res.status(500).json({ message: err.message || "Failed to fetch models" });
+    }
+  });
+
   // ── Test Webhook ──
   app.post("/api/test-webhook", async (_req, res) => {
     try {
