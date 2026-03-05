@@ -49,9 +49,11 @@ export default function Settings() {
     ideaExtractionPrompt: "",
     postGenerationPrompt: "",
     postRegenerationPrompt: "",
+    editDraftPrompt: "",
     ideaExtractionModel: "openai/gpt-4o-mini",
     postGenerationModel: "openai/gpt-4o-mini",
     postRegenerationModel: "openai/gpt-4o-mini",
+    editDraftModel: "openai/gpt-4o-mini",
   });
 
   const [editingPrompt, setEditingPrompt] = useState<{
@@ -89,9 +91,11 @@ export default function Settings() {
         ideaExtractionPrompt: prompts.ideaExtractionPrompt,
         postGenerationPrompt: prompts.postGenerationPrompt,
         postRegenerationPrompt: prompts.postRegenerationPrompt,
+        editDraftPrompt: prompts.editDraftPrompt || "",
         ideaExtractionModel: prompts.ideaExtractionModel || "openai/gpt-4o-mini",
         postGenerationModel: prompts.postGenerationModel || "openai/gpt-4o-mini",
         postRegenerationModel: prompts.postRegenerationModel || "openai/gpt-4o-mini",
+        editDraftModel: prompts.editDraftModel || "openai/gpt-4o-mini",
       });
     }
   }, [prompts]);
@@ -403,7 +407,8 @@ export default function Settings() {
             {([
               { key: "ideaExtractionPrompt" as const, modelKey: "ideaExtractionModel" as const, label: "Idea Extraction Prompt" },
               { key: "postGenerationPrompt" as const, modelKey: "postGenerationModel" as const, label: "Post Generation Prompt" },
-              { key: "postRegenerationPrompt" as const, modelKey: "postRegenerationModel" as const, label: "Post Regeneration Prompt" },
+              { key: "postRegenerationPrompt" as const, modelKey: "postRegenerationModel" as const, label: "Regenerate Draft Prompt" },
+              { key: "editDraftPrompt" as const, modelKey: "editDraftModel" as const, label: "Edit Draft Prompt" },
             ]).map((item) => (
               <div key={item.key} className="flex items-center gap-2 px-4 py-3 rounded-lg hover:bg-muted/50 transition-colors group">
                 <button

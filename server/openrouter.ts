@@ -235,14 +235,15 @@ export async function editPost(
     ? (brandVoiceData.postStyles as { name: string; description: string }[]).find((s) => s.name === style)
     : null;
 
-  const systemPrompt = resolvePrompt(prompts.postRegenerationPrompt, brandVoiceData, styleInfo);
+  const editPrompt = prompts.editDraftPrompt || prompts.postRegenerationPrompt;
+  const systemPrompt = resolvePrompt(editPrompt, brandVoiceData, styleInfo);
 
   const messages = [
     { role: "system", content: systemPrompt },
     { role: "user", content: `This is the current post:\n${currentCaption}\n\nIDEA TITLE: ${ideaTitle}\n\nThe user wants to make the following changes:\n${editInstructions}\n\nRespond in json format.` },
   ];
 
-  const raw = await callOpenRouter(messages, true, prompts.postRegenerationModel || "openai/gpt-4o-mini", "post_regeneration");
+  const raw = await callOpenRouter(messages, true, prompts.editDraftModel || prompts.postRegenerationModel || "openai/gpt-4o-mini", "edit_draft");
   return JSON.parse(raw);
 }
 

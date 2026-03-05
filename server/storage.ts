@@ -385,6 +385,15 @@ Return a JSON object with: "caption" (string), "hashtags" (array of strings with
 Goals: Improve clarity, reduce AI-ness, keep brand voice. Make it sound more human and authentic.
 
 Return a JSON object with: "caption" (string), "hashtags" (array of strings with # prefix), "artworkHeading" (short text for image overlay), "designerNotes" (array of 2-3 design direction bullets).`,
+        editDraftPrompt: `You are a LinkedIn ghostwriter. Edit the following post draft according to the user's instructions.
+
+{{BRAND_CONTEXT}}
+
+{{POST_STYLE}}
+
+Goals: Apply the user's requested changes while maintaining brand voice and quality. Keep the overall structure unless the user asks to change it.
+
+Return a JSON object with: "caption" (string), "hashtags" (array of strings with # prefix), "artworkHeading" (short text for image overlay), "designerNotes" (array of 2-3 design direction bullets).`,
       });
     }
   }
