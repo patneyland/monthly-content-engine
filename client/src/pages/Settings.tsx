@@ -538,6 +538,20 @@ export default function Settings() {
           <DialogContent className="sm:max-w-2xl">
             <DialogHeader>
               <DialogTitle>{editingPrompt?.label}</DialogTitle>
+              <div className="grid grid-cols-2 gap-x-4 gap-y-0.5 text-xs text-muted-foreground pt-1">
+                <span><code className="bg-muted px-1 py-0.5 rounded font-mono text-[11px]">{"{{BRAND_CONTEXT}}"}</code> full brand identity</span>
+                <span><code className="bg-muted px-1 py-0.5 rounded font-mono text-[11px]">{"{{OVERVIEW}}"}</code> mission & audience</span>
+                <span><code className="bg-muted px-1 py-0.5 rounded font-mono text-[11px]">{"{{WRITING_STYLE}}"}</code> tone & examples</span>
+                <span><code className="bg-muted px-1 py-0.5 rounded font-mono text-[11px]">{"{{STRICT_RULES}}"}</code> do/don't rules & banned phrases</span>
+                <span><code className="bg-muted px-1 py-0.5 rounded font-mono text-[11px]">{"{{POST_STYLE}}"}</code> selected post type</span>
+                <span><code className="bg-muted px-1 py-0.5 rounded font-mono text-[11px]">{"{{TRANSCRIPT}}"}</code> call transcript</span>
+                <span><code className="bg-muted px-1 py-0.5 rounded font-mono text-[11px]">{"{{NOTES}}"}</code> transcript notes</span>
+                <span><code className="bg-muted px-1 py-0.5 rounded font-mono text-[11px]">{"{{IDEA_TITLE}}"}</code> idea title</span>
+                <span><code className="bg-muted px-1 py-0.5 rounded font-mono text-[11px]">{"{{IDEA_DESCRIPTION}}"}</code> idea description</span>
+                <span><code className="bg-muted px-1 py-0.5 rounded font-mono text-[11px]">{"{{INSTRUCTIONS}}"}</code> additional instructions</span>
+                <span><code className="bg-muted px-1 py-0.5 rounded font-mono text-[11px]">{"{{CURRENT_DRAFT}}"}</code> existing draft text</span>
+                <span><code className="bg-muted px-1 py-0.5 rounded font-mono text-[11px]">{"{{EDIT_INSTRUCTIONS}}"}</code> edit-specific instructions</span>
+              </div>
             </DialogHeader>
             <Textarea
               data-testid="input-editing-prompt"
