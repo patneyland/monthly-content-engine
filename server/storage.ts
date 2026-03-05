@@ -1,4 +1,4 @@
-import { eq, inArray, desc } from "drizzle-orm";
+import { eq, inArray, desc, sql } from "drizzle-orm";
 import { db } from "./db";
 import {
   brandVoice,
@@ -7,6 +7,7 @@ import {
   postDrafts,
   integrationSettings,
   promptTemplates,
+  llmRequestLogs,
   type BrandVoice,
   type InsertBrandVoice,
   type MonthlyIntake,
@@ -19,6 +20,8 @@ import {
   type InsertIntegrationSettings,
   type PromptTemplates,
   type InsertPromptTemplates,
+  type LlmRequestLog,
+  type InsertLlmRequestLog,
 } from "@shared/schema";
 
 export interface IStorage {
@@ -53,6 +56,10 @@ export interface IStorage {
 
   clearIdeasByBrand(brandVoiceId: number): Promise<number>;
   clearDraftsByBrand(brandVoiceId: number): Promise<number>;
+
+  createLlmLog(data: InsertLlmRequestLog): Promise<LlmRequestLog>;
+  getLlmLogs(limit?: number, offset?: number): Promise<{ logs: LlmRequestLog[]; total: number }>;
+  clearLlmLogs(): Promise<void>;
 
   seed(): Promise<void>;
 }
@@ -252,6 +259,24 @@ export class DatabaseStorage implements IStorage {
     if (drafts.length === 0) return 0;
     await db.delete(postDrafts).where(inArray(postDrafts.ideaId, ideaIds));
     return drafts.length;
+  }
+
+  async createLlmLog(data: InsertLlmRequestLog): Promise<LlmRequestLog> {
+    const [row] = await db.insert(llmRequestLogs).values(data).returning();
+    return row;
+  }
+
+  async getLlmLogs(limit = 50, offset = 0): Promise<{ logs: LlmRequestLog[]; total: number }> {
+    const logs = await db.select().from(llmRequestLogs)
+      .orderBy(desc(llmRequestLogs.createdAt))
+      .limit(limit)
+      .offset(offset);
+    const [countResult] = await db.select({ count: sql<number>`count(*)::int` }).from(llmRequestLogs);
+    return { logs, total: countResult?.count || 0 };
+  }
+
+  async clearLlmLogs(): Promise<void> {
+    await db.delete(llmRequestLogs);
   }
 
   async seed(): Promise<void> {

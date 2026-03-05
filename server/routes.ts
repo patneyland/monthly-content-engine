@@ -423,6 +423,54 @@ export async function registerRoutes(
     }
   });
 
+  // ── LLM Request Logs ──
+  app.get("/api/llm-logs", async (req, res) => {
+    try {
+      const limit = parseInt(req.query.limit as string) || 50;
+      const offset = parseInt(req.query.offset as string) || 0;
+      const result = await storage.getLlmLogs(limit, offset);
+      res.json(result);
+    } catch (err: any) {
+      res.status(500).json({ message: err.message || "Failed to fetch logs" });
+    }
+  });
+
+  app.get("/api/llm-logs/download", async (_req, res) => {
+    try {
+      const { logs } = await storage.getLlmLogs(10000, 0);
+      const headers = ["Timestamp", "Request Type", "Model", "Prompt Message", "Prompt Tokens", "Completion Tokens", "Total Tokens", "Cost", "Duration (ms)"];
+      const csvRows = [headers.join(",")];
+      for (const log of logs) {
+        const row = [
+          new Date(log.createdAt).toISOString(),
+          log.requestType,
+          log.model,
+          `"${(log.promptMessage || "").replace(/"/g, '""').replace(/\n/g, " ")}"`,
+          log.promptTokens,
+          log.completionTokens,
+          log.totalTokens,
+          log.cost,
+          log.durationMs,
+        ];
+        csvRows.push(row.join(","));
+      }
+      res.setHeader("Content-Type", "text/csv");
+      res.setHeader("Content-Disposition", "attachment; filename=llm-request-logs.csv");
+      res.send(csvRows.join("\n"));
+    } catch (err: any) {
+      res.status(500).json({ message: err.message || "Failed to download logs" });
+    }
+  });
+
+  app.delete("/api/llm-logs", async (_req, res) => {
+    try {
+      await storage.clearLlmLogs();
+      res.json({ success: true });
+    } catch (err: any) {
+      res.status(500).json({ message: err.message || "Failed to clear logs" });
+    }
+  });
+
   // ── Test Webhook ──
   app.post("/api/test-webhook", async (_req, res) => {
     try {

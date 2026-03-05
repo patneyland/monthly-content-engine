@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { pgTable, text, boolean, integer, jsonb, timestamp } from "drizzle-orm/pg-core";
+import { pgTable, text, boolean, integer, jsonb, timestamp, real } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -79,6 +79,19 @@ export const promptTemplates = pgTable("prompt_templates", {
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
 
+export const llmRequestLogs = pgTable("llm_request_logs", {
+  id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+  requestType: text("request_type").notNull(),
+  model: text("model").notNull(),
+  promptMessage: text("prompt_message").notNull(),
+  promptTokens: integer("prompt_tokens").notNull().default(0),
+  completionTokens: integer("completion_tokens").notNull().default(0),
+  totalTokens: integer("total_tokens").notNull().default(0),
+  cost: real("cost").notNull().default(0),
+  durationMs: integer("duration_ms").notNull().default(0),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
 // Insert schemas
 export const insertBrandVoiceSchema = z.object({
   name: z.string().min(1).optional(),
@@ -142,6 +155,17 @@ export const insertPromptTemplatesSchema = z.object({
   postRegenerationModel: z.string().optional().default("openai/gpt-4o-mini"),
 });
 
+export const insertLlmRequestLogSchema = z.object({
+  requestType: z.string(),
+  model: z.string(),
+  promptMessage: z.string(),
+  promptTokens: z.number().optional().default(0),
+  completionTokens: z.number().optional().default(0),
+  totalTokens: z.number().optional().default(0),
+  cost: z.number().optional().default(0),
+  durationMs: z.number().optional().default(0),
+});
+
 // Types
 export type BrandVoice = typeof brandVoice.$inferSelect;
 export type InsertBrandVoice = z.infer<typeof insertBrandVoiceSchema>;
@@ -155,3 +179,5 @@ export type IntegrationSettings = typeof integrationSettings.$inferSelect;
 export type InsertIntegrationSettings = z.infer<typeof insertIntegrationSettingsSchema>;
 export type PromptTemplates = typeof promptTemplates.$inferSelect;
 export type InsertPromptTemplates = z.infer<typeof insertPromptTemplatesSchema>;
+export type LlmRequestLog = typeof llmRequestLogs.$inferSelect;
+export type InsertLlmRequestLog = z.infer<typeof insertLlmRequestLogSchema>;

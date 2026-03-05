@@ -4,6 +4,7 @@
 A full-stack application that processes monthly call transcripts into LinkedIn posts. It extracts ideas from transcripts using AI (via OpenRouter), generates post drafts, manages brand voice guidelines with detailed post style definitions, and integrates with Loomly for publishing. Supports multiple brands/clients with a brand selector in the sidebar.
 
 ## Recent Changes
+- 2026-03-05: Added LLM request logging — all OpenRouter calls now log prompt message, token counts, model, duration to `llm_request_logs` table. Settings page shows paginated log table with Download CSV and Clear Logs. API: GET/DELETE `/api/llm-logs`, GET `/api/llm-logs/download`.
 - 2026-02-26: Added per-prompt model selection — each prompt template (idea extraction, post generation, post regeneration) now has its own model dropdown on Settings page. Models stored in prompt_templates table (ideaExtractionModel, postGenerationModel, postRegenerationModel columns). OpenRouter calls use the corresponding model per prompt.
 - 2026-02-25: Added individual draft deletion — DELETE /api/posts/:id endpoint, deletePostDraft in storage, delete button in Posts editor header
 - 2026-02-25: Added month-based organization — monthly_intake now has targetMonth (YYYY-MM) field. Ideas and Posts pages have MonthTabs for filtering by month. Ingest page has target month picker. Manual idea creation accepts targetMonth. API responses for ideas/posts enriched with targetMonth. Legacy data falls back to createdAt-derived month.
@@ -26,7 +27,7 @@ A full-stack application that processes monthly call transcripts into LinkedIn p
 - **Frontend**: React + Vite + TanStack Query + shadcn/ui + wouter routing
 - **Backend**: Express.js with PostgreSQL via Drizzle ORM
 - **AI**: OpenRouter API (openai/gpt-4o-mini model)
-- **Database tables**: brand_voice (multi-record with name), monthly_intake (has brandVoiceId FK), ideas, post_drafts, integration_settings, prompt_templates
+- **Database tables**: brand_voice (multi-record with name), monthly_intake (has brandVoiceId FK), ideas, post_drafts, integration_settings, prompt_templates, llm_request_logs
 
 ### Key Files
 - `shared/schema.ts` - Drizzle schema + Zod validation + types

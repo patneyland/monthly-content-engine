@@ -15,11 +15,11 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
-import { Save, CheckCircle2, Loader2, Zap, AlertCircle, Pencil, Eye, Trash2, Lightbulb, PenTool } from "lucide-react";
+import { Save, CheckCircle2, Loader2, Zap, AlertCircle, Pencil, Eye, Trash2, Lightbulb, PenTool, Download, ChevronLeft, ChevronRight, FileText } from "lucide-react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useBrand } from "@/lib/brandContext";
-import type { IntegrationSettings, PromptTemplates } from "@shared/schema";
+import type { IntegrationSettings, PromptTemplates, LlmRequestLog } from "@shared/schema";
 
 export default function Settings() {
   const { toast } = useToast();
@@ -72,6 +72,9 @@ export default function Settings() {
 
   const [llmStatus, setLlmStatus] = useState<{ tested: boolean; success: boolean; message: string } | null>(null);
   const [confirmClear, setConfirmClear] = useState<"ideas" | "drafts" | null>(null);
+  const [confirmClearLogs, setConfirmClearLogs] = useState(false);
+  const [logPage, setLogPage] = useState(0);
+  const LOG_PAGE_SIZE = 20;
 
   useEffect(() => {
     if (settings) {
@@ -169,6 +172,31 @@ export default function Settings() {
     },
   });
 
+  const { data: logsData, isLoading: logsLoading } = useQuery<{ logs: LlmRequestLog[]; total: number }>({
+    queryKey: ["/api/llm-logs", logPage],
+    queryFn: async () => {
+      const res = await fetch(`/api/llm-logs?limit=${LOG_PAGE_SIZE}&offset=${logPage * LOG_PAGE_SIZE}`);
+      if (!res.ok) throw new Error("Failed to fetch logs");
+      return res.json();
+    },
+  });
+
+  const clearLogsMutation = useMutation({
+    mutationFn: async () => {
+      const res = await apiRequest("DELETE", "/api/llm-logs");
+      return res.json();
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["/api/llm-logs"] });
+      setLogPage(0);
+      setConfirmClearLogs(false);
+      toast({ title: "Logs Cleared", description: "All LLM request logs have been removed." });
+    },
+    onError: (err: Error) => {
+      toast({ title: "Error", description: err.message, variant: "destructive" });
+    },
+  });
+
   const testWebhookMutation = useMutation({
     mutationFn: async () => {
       await saveSettingsMutation.mutateAsync();
@@ -227,6 +255,137 @@ export default function Settings() {
             )}
           </CardContent>
         </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <FileText className="size-5" />
+              LLM Request Log
+            </CardTitle>
+            <CardDescription>View all LLM API requests with prompt details, token counts, model, and timing.</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="flex gap-2">
+              <a href="/api/llm-logs/download" download>
+                <Button data-testid="button-download-logs" variant="outline" size="sm">
+                  <Download className="size-4 mr-2" />
+                  Download CSV
+                </Button>
+              </a>
+              <Button
+                data-testid="button-clear-logs"
+                variant="outline"
+                size="sm"
+                className="border-destructive/30 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                onClick={() => setConfirmClearLogs(true)}
+              >
+                <Trash2 className="size-4 mr-2" />
+                Clear Logs
+              </Button>
+            </div>
+
+            {logsLoading ? (
+              <div className="flex items-center justify-center h-24">
+                <Loader2 className="size-5 animate-spin text-muted-foreground" />
+              </div>
+            ) : !logsData?.logs.length ? (
+              <p data-testid="text-no-logs" className="text-sm text-muted-foreground text-center py-6">No LLM requests logged yet.</p>
+            ) : (
+              <>
+                <div className="overflow-x-auto rounded-lg border">
+                  <table className="w-full text-xs">
+                    <thead>
+                      <tr className="border-b bg-muted/50">
+                        <th className="text-left p-2 font-medium">Time</th>
+                        <th className="text-left p-2 font-medium">Type</th>
+                        <th className="text-left p-2 font-medium">Model</th>
+                        <th className="text-left p-2 font-medium min-w-[200px]">Prompt</th>
+                        <th className="text-right p-2 font-medium">Tokens</th>
+                        <th className="text-right p-2 font-medium">Duration</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {logsData.logs.map((log) => (
+                        <tr key={log.id} data-testid={`row-log-${log.id}`} className="border-b last:border-0 hover:bg-muted/30 transition-colors">
+                          <td className="p-2 whitespace-nowrap text-muted-foreground">
+                            {new Date(log.createdAt).toLocaleString()}
+                          </td>
+                          <td className="p-2">
+                            <span className="inline-flex items-center px-1.5 py-0.5 rounded-md bg-primary/10 text-primary font-medium text-[10px]">
+                              {log.requestType.replace(/_/g, " ")}
+                            </span>
+                          </td>
+                          <td className="p-2 whitespace-nowrap font-mono">{log.model.split("/").pop()}</td>
+                          <td className="p-2 max-w-[300px] truncate text-muted-foreground" title={log.promptMessage}>
+                            {log.promptMessage.substring(0, 120)}{log.promptMessage.length > 120 ? "..." : ""}
+                          </td>
+                          <td className="p-2 text-right whitespace-nowrap font-mono">
+                            {log.totalTokens.toLocaleString()}
+                            <span className="text-muted-foreground ml-1">
+                              ({log.promptTokens}/{log.completionTokens})
+                            </span>
+                          </td>
+                          <td className="p-2 text-right whitespace-nowrap font-mono">
+                            {(log.durationMs / 1000).toFixed(1)}s
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+
+                <div className="flex items-center justify-between">
+                  <p className="text-xs text-muted-foreground">
+                    Showing {logPage * LOG_PAGE_SIZE + 1}–{Math.min((logPage + 1) * LOG_PAGE_SIZE, logsData.total)} of {logsData.total}
+                  </p>
+                  <div className="flex gap-1">
+                    <Button
+                      data-testid="button-logs-prev"
+                      variant="outline"
+                      size="sm"
+                      disabled={logPage === 0}
+                      onClick={() => setLogPage((p) => Math.max(0, p - 1))}
+                    >
+                      <ChevronLeft className="size-4" />
+                    </Button>
+                    <Button
+                      data-testid="button-logs-next"
+                      variant="outline"
+                      size="sm"
+                      disabled={(logPage + 1) * LOG_PAGE_SIZE >= (logsData?.total || 0)}
+                      onClick={() => setLogPage((p) => p + 1)}
+                    >
+                      <ChevronRight className="size-4" />
+                    </Button>
+                  </div>
+                </div>
+              </>
+            )}
+          </CardContent>
+        </Card>
+
+        <Dialog open={confirmClearLogs} onOpenChange={setConfirmClearLogs}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Clear All LLM Logs?</DialogTitle>
+            </DialogHeader>
+            <p className="text-sm text-muted-foreground">
+              This will permanently remove all LLM request logs. Consider downloading a CSV backup first. This cannot be undone.
+            </p>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setConfirmClearLogs(false)}>Cancel</Button>
+              <Button
+                data-testid="button-confirm-clear-logs"
+                variant="destructive"
+                disabled={clearLogsMutation.isPending}
+                onClick={() => clearLogsMutation.mutate()}
+              >
+                {clearLogsMutation.isPending && <Loader2 className="size-4 mr-2 animate-spin" />}
+                Clear Logs
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
 
         <Card>
           <CardHeader>

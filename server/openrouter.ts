@@ -1,8 +1,23 @@
 import type { BrandVoice, PromptTemplates } from "@shared/schema";
+import { storage } from "./storage";
 
 const OPENROUTER_API_URL = "https://openrouter.ai/api/v1/chat/completions";
 
-async function callOpenRouter(messages: { role: string; content: string }[], jsonMode = true, model = "openai/gpt-4o-mini"): Promise<string> {
+interface OpenRouterResponse {
+  choices: { message: { content: string } }[];
+  usage?: {
+    prompt_tokens?: number;
+    completion_tokens?: number;
+    total_tokens?: number;
+  };
+}
+
+async function callOpenRouter(
+  messages: { role: string; content: string }[],
+  jsonMode = true,
+  model = "openai/gpt-4o-mini",
+  requestType = "unknown"
+): Promise<string> {
   const apiKey = process.env.OPENROUTER_API_KEY;
   if (!apiKey) {
     throw new Error("OPENROUTER_API_KEY is not set");
@@ -19,6 +34,8 @@ async function callOpenRouter(messages: { role: string; content: string }[], jso
     body.response_format = { type: "json_object" };
   }
 
+  const startTime = Date.now();
+
   const res = await fetch(OPENROUTER_API_URL, {
     method: "POST",
     headers: {
@@ -28,13 +45,39 @@ async function callOpenRouter(messages: { role: string; content: string }[], jso
     body: JSON.stringify(body),
   });
 
+  const durationMs = Date.now() - startTime;
+
   if (!res.ok) {
     const errText = await res.text();
     throw new Error(`OpenRouter API error (${res.status}): ${errText}`);
   }
 
-  const data = await res.json() as { choices: { message: { content: string } }[] };
-  return data.choices[0].message.content;
+  const data = await res.json() as OpenRouterResponse;
+  const content = data.choices[0].message.content;
+
+  const promptTokens = data.usage?.prompt_tokens || 0;
+  const completionTokens = data.usage?.completion_tokens || 0;
+  const totalTokens = data.usage?.total_tokens || 0;
+
+  const userMessage = messages.find(m => m.role === "user")?.content || "";
+  const promptPreview = userMessage.length > 2000 ? userMessage.substring(0, 2000) + "..." : userMessage;
+
+  try {
+    await storage.createLlmLog({
+      requestType,
+      model,
+      promptMessage: promptPreview,
+      promptTokens,
+      completionTokens,
+      totalTokens,
+      cost: 0,
+      durationMs,
+    });
+  } catch (logErr) {
+    console.error("Failed to log LLM request:", logErr);
+  }
+
+  return content;
 }
 
 export function buildBrandContext(bv: BrandVoice): string {
@@ -94,7 +137,7 @@ export async function extractIdeas(
     { role: "user", content: `TRANSCRIPT:\n${transcript}\n\nNOTES:\n${notes || "None provided."}\n\nRespond in json format.` },
   ];
 
-  const raw = await callOpenRouter(messages, true, prompts.ideaExtractionModel || "openai/gpt-4o-mini");
+  const raw = await callOpenRouter(messages, true, prompts.ideaExtractionModel || "openai/gpt-4o-mini", "idea_extraction");
   const parsed = JSON.parse(raw);
   return parsed.ideas || [];
 }
@@ -123,7 +166,7 @@ export async function generatePost(
     { role: "user", content: `IDEA TITLE: ${ideaTitle}\nIDEA DESCRIPTION: ${ideaDescription}\n\nADDITIONAL INSTRUCTIONS: ${instructions || "None."}\n\nRespond in json format.` },
   ];
 
-  const raw = await callOpenRouter(messages, true, prompts.postGenerationModel || "openai/gpt-4o-mini");
+  const raw = await callOpenRouter(messages, true, prompts.postGenerationModel || "openai/gpt-4o-mini", "post_generation");
   return JSON.parse(raw);
 }
 
@@ -151,7 +194,7 @@ export async function regeneratePost(
     { role: "user", content: `CURRENT DRAFT:\n${currentCaption}\n\nIDEA TITLE: ${ideaTitle}\n\nADDITIONAL INSTRUCTIONS: ${instructions || "None."}\n\nRespond in json format.` },
   ];
 
-  const raw = await callOpenRouter(messages, true, prompts.postRegenerationModel || "openai/gpt-4o-mini");
+  const raw = await callOpenRouter(messages, true, prompts.postRegenerationModel || "openai/gpt-4o-mini", "post_regeneration");
   return JSON.parse(raw);
 }
 
@@ -160,7 +203,7 @@ export async function testLLMConnection(): Promise<{ success: boolean; message: 
     const messages = [
       { role: "user", content: "Reply with a short json object: {\"status\": \"connected\"}" },
     ];
-    const raw = await callOpenRouter(messages);
+    const raw = await callOpenRouter(messages, true, "openai/gpt-4o-mini", "test_connection");
     JSON.parse(raw);
     return { success: true, message: "OpenRouter connection successful." };
   } catch (err: any) {
