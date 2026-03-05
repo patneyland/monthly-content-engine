@@ -37,6 +37,7 @@ export interface IStorage {
 
   createIdea(data: InsertIdea): Promise<Idea>;
   createIdeas(data: InsertIdea[]): Promise<Idea[]>;
+  getIdea(id: number): Promise<Idea | undefined>;
   getIdeasByIntake(intakeId: number): Promise<Idea[]>;
   getIdeasByBrand(brandVoiceId: number): Promise<Idea[]>;
   updateIdea(id: number, data: Partial<InsertIdea>): Promise<Idea>;
@@ -144,6 +145,11 @@ export class DatabaseStorage implements IStorage {
   async createIdeas(data: InsertIdea[]): Promise<Idea[]> {
     if (data.length === 0) return [];
     return db.insert(ideas).values(data).returning();
+  }
+
+  async getIdea(id: number): Promise<Idea | undefined> {
+    const [row] = await db.select().from(ideas).where(eq(ideas.id, id));
+    return row;
   }
 
   async getIdeasByIntake(intakeId: number): Promise<Idea[]> {

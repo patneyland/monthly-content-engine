@@ -271,9 +271,11 @@ export async function registerRoutes(
       const bv = brandVoiceId ? await storage.getBrandVoice(brandVoiceId) : (await storage.getAllBrands())[0];
       if (!bv) return res.status(404).json({ message: "Brand not found" });
       const prompts = await storage.getPromptTemplates();
-      const generated = await regeneratePost(
-        draft.caption,
+      const idea = await storage.getIdea(draft.ideaId);
+      const ideaDescription = idea?.description || "";
+      const generated = await generatePost(
         draft.title,
+        ideaDescription,
         draft.instructions,
         draft.style,
         bv,
