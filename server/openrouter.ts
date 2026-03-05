@@ -9,6 +9,7 @@ interface OpenRouterResponse {
     prompt_tokens?: number;
     completion_tokens?: number;
     total_tokens?: number;
+    cost?: number;
   };
 }
 
@@ -72,7 +73,7 @@ async function callOpenRouter(
       promptTokens,
       completionTokens,
       totalTokens,
-      cost: 0,
+      cost: data.usage?.cost || 0,
       durationMs,
     });
   } catch (logErr) {

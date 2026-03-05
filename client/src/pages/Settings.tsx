@@ -301,7 +301,9 @@ export default function Settings() {
                         <th className="text-left p-2 font-medium">Model</th>
                         <th className="text-left p-2 font-medium min-w-[200px]">Prompt</th>
                         <th className="text-left p-2 font-medium min-w-[200px]">Response</th>
-                        <th className="text-right p-2 font-medium">Tokens</th>
+                        <th className="text-right p-2 font-medium">Input Tokens</th>
+                        <th className="text-right p-2 font-medium">Output Tokens</th>
+                        <th className="text-right p-2 font-medium">Cost</th>
                         <th className="text-right p-2 font-medium">Duration</th>
                       </tr>
                     </thead>
@@ -324,10 +326,13 @@ export default function Settings() {
                             {(log.responseMessage || "").substring(0, 120)}{(log.responseMessage || "").length > 120 ? "..." : ""}
                           </td>
                           <td className="p-2 text-right whitespace-nowrap font-mono">
-                            {log.totalTokens.toLocaleString()}
-                            <span className="text-muted-foreground ml-1">
-                              ({log.promptTokens}/{log.completionTokens})
-                            </span>
+                            {log.promptTokens.toLocaleString()}
+                          </td>
+                          <td className="p-2 text-right whitespace-nowrap font-mono">
+                            {log.completionTokens.toLocaleString()}
+                          </td>
+                          <td className="p-2 text-right whitespace-nowrap font-mono">
+                            {log.cost > 0 ? `$${log.cost.toFixed(4)}` : "—"}
                           </td>
                           <td className="p-2 text-right whitespace-nowrap font-mono">
                             {(log.durationMs / 1000).toFixed(1)}s
