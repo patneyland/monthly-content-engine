@@ -319,7 +319,7 @@ export default function Posts() {
                 <div className="w-72 bg-muted/5 p-6 space-y-6 overflow-y-auto shrink-0">
                   <div className="space-y-3">
                     <label className="text-sm font-medium text-muted-foreground uppercase tracking-wider flex items-center gap-2">
-                      <Type className="size-3" /> Post Style
+                      <Type className="size-3" /> Post Type
                     </label>
                     <Select 
                       value={editState.style} 

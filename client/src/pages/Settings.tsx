@@ -232,7 +232,7 @@ export default function Settings() {
           <CardHeader>
             <CardTitle>Prompt Templates</CardTitle>
             <CardDescription>
-              Click a prompt title to view and edit it. Use {"{{BRAND_CONTEXT}}"} to inject your brand voice guidelines, and {"{{POST_STYLE}}"} for the selected post style.
+              Click a prompt title to view and edit it. Use {"{{BRAND_CONTEXT}}"} to inject your brand voice guidelines, and {"{{POST_STYLE}}"} for the selected post type.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-1">

@@ -76,7 +76,7 @@ export function buildBrandContext(bv: BrandVoice): string {
 
 function resolvePrompt(template: string, bv: BrandVoice, styleInfo?: { name: string; description: string } | null): string {
   let resolved = template.replaceAll("{{BRAND_CONTEXT}}", buildBrandContext(bv));
-  const postStyleBlock = styleInfo ? `POST STYLE: ${styleInfo.name}\n${styleInfo.description}` : "";
+  const postStyleBlock = styleInfo ? `POST TYPE: ${styleInfo.name}\n${styleInfo.description}` : "";
   resolved = resolved.replaceAll("{{POST_STYLE}}", postStyleBlock);
   return resolved;
 }

@@ -136,7 +136,7 @@ export default function BrandVoice() {
             <TabsTrigger value="overview" className="h-full">Overview</TabsTrigger>
             <TabsTrigger value="writing-style" className="h-full">Writing Style</TabsTrigger>
             <TabsTrigger value="strict-rules" className="h-full">Strict Rules</TabsTrigger>
-            <TabsTrigger value="post-styles" className="h-full">Post Styles</TabsTrigger>
+            <TabsTrigger value="post-styles" className="h-full">Post Types</TabsTrigger>
           </TabsList>
 
           <TabsContent value="overview" className="space-y-6">
@@ -264,7 +264,7 @@ export default function BrandVoice() {
                   variant="outline" size="sm"
                   onClick={() => setVoice({ ...voice, postStyles: [...voice.postStyles, { name: "", description: "" }] })}
                 >
-                  <Plus className="size-4 mr-2" /> Add Post Style
+                  <Plus className="size-4 mr-2" /> Add Post Type
                 </Button>
              </div>
              
