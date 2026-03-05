@@ -280,7 +280,7 @@ export default function BrandVoice() {
                     </button>
                     <CardContent className="pt-6 space-y-4">
                       <div className="space-y-2">
-                        <Label>Style Name</Label>
+                        <Label>Post Type</Label>
                         <Input 
                           data-testid={`input-style-name-${i}`}
                           value={style.name} 
