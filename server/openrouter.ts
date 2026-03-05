@@ -297,7 +297,9 @@ export async function editPost(
     { role: "user", content: buildUserMessage(unresolvedVars) },
   ];
 
+  console.log("[editPost] System prompt length:", systemPrompt.length, "| User message:", buildUserMessage(unresolvedVars).substring(0, 200));
   const raw = await callOpenRouter(messages, true, prompts.editDraftModel || prompts.postRegenerationModel || "openai/gpt-4o-mini", "edit_draft");
+  console.log("[editPost] LLM response length:", raw.length, "| First 200 chars:", raw.substring(0, 200));
   return JSON.parse(raw);
 }
 
