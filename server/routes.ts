@@ -438,7 +438,7 @@ export async function registerRoutes(
   app.get("/api/llm-logs/download", async (_req, res) => {
     try {
       const { logs } = await storage.getLlmLogs(10000, 0);
-      const headers = ["Timestamp", "Request Type", "Model", "Prompt Message", "Prompt Tokens", "Completion Tokens", "Total Tokens", "Cost", "Duration (ms)"];
+      const headers = ["Timestamp", "Request Type", "Model", "Prompt Message", "Response Message", "Prompt Tokens", "Completion Tokens", "Total Tokens", "Cost", "Duration (ms)"];
       const csvRows = [headers.join(",")];
       for (const log of logs) {
         const row = [
@@ -446,6 +446,7 @@ export async function registerRoutes(
           log.requestType,
           log.model,
           `"${(log.promptMessage || "").replace(/"/g, '""').replace(/\n/g, " ")}"`,
+          `"${(log.responseMessage || "").replace(/"/g, '""').replace(/\n/g, " ")}"`,
           log.promptTokens,
           log.completionTokens,
           log.totalTokens,

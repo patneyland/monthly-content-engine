@@ -61,12 +61,14 @@ async function callOpenRouter(
 
   const userMessage = messages.find(m => m.role === "user")?.content || "";
   const promptPreview = userMessage.length > 2000 ? userMessage.substring(0, 2000) + "..." : userMessage;
+  const responsePreview = content.length > 2000 ? content.substring(0, 2000) + "..." : content;
 
   try {
     await storage.createLlmLog({
       requestType,
       model,
       promptMessage: promptPreview,
+      responseMessage: responsePreview,
       promptTokens,
       completionTokens,
       totalTokens,

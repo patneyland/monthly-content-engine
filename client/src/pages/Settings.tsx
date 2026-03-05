@@ -300,6 +300,7 @@ export default function Settings() {
                         <th className="text-left p-2 font-medium">Type</th>
                         <th className="text-left p-2 font-medium">Model</th>
                         <th className="text-left p-2 font-medium min-w-[200px]">Prompt</th>
+                        <th className="text-left p-2 font-medium min-w-[200px]">Response</th>
                         <th className="text-right p-2 font-medium">Tokens</th>
                         <th className="text-right p-2 font-medium">Duration</th>
                       </tr>
@@ -318,6 +319,9 @@ export default function Settings() {
                           <td className="p-2 whitespace-nowrap font-mono">{log.model.split("/").pop()}</td>
                           <td className="p-2 max-w-[300px] truncate text-muted-foreground" title={log.promptMessage}>
                             {log.promptMessage.substring(0, 120)}{log.promptMessage.length > 120 ? "..." : ""}
+                          </td>
+                          <td className="p-2 max-w-[300px] truncate text-muted-foreground" title={log.responseMessage}>
+                            {(log.responseMessage || "").substring(0, 120)}{(log.responseMessage || "").length > 120 ? "..." : ""}
                           </td>
                           <td className="p-2 text-right whitespace-nowrap font-mono">
                             {log.totalTokens.toLocaleString()}
