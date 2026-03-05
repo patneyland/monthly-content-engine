@@ -71,6 +71,7 @@ export default function Settings() {
   const [confirmClear, setConfirmClear] = useState<"ideas" | "drafts" | null>(null);
   const [openModelPopover, setOpenModelPopover] = useState<string | null>(null);
   const [confirmClearLogs, setConfirmClearLogs] = useState(false);
+  const [viewingLog, setViewingLog] = useState<LlmRequestLog | null>(null);
   const [logPage, setLogPage] = useState(0);
   const LOG_PAGE_SIZE = 10;
 
@@ -309,7 +310,7 @@ export default function Settings() {
                     </thead>
                     <tbody>
                       {logsData.logs.map((log) => (
-                        <tr key={log.id} data-testid={`row-log-${log.id}`} className="border-b last:border-0 hover:bg-muted/30 transition-colors">
+                        <tr key={log.id} data-testid={`row-log-${log.id}`} className="border-b last:border-0 hover:bg-muted/30 transition-colors cursor-pointer" onClick={() => setViewingLog(log)}>
                           <td className="p-2 whitespace-nowrap text-muted-foreground">
                             {new Date(log.createdAt).toLocaleString()}
                           </td>
@@ -393,6 +394,45 @@ export default function Settings() {
                 Clear Logs
               </Button>
             </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
+        <Dialog open={!!viewingLog} onOpenChange={(open) => !open && setViewingLog(null)}>
+          <DialogContent className="max-w-4xl max-h-[85vh] flex flex-col">
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2">
+                <FileText className="size-5" />
+                LLM Request Details
+                {viewingLog && (
+                  <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-primary/10 text-primary font-medium text-xs ml-2">
+                    {viewingLog.requestType.replace(/_/g, " ")}
+                  </span>
+                )}
+              </DialogTitle>
+            </DialogHeader>
+            {viewingLog && (
+              <div className="flex-1 overflow-y-auto space-y-4 min-h-0">
+                <div className="flex flex-wrap gap-4 text-xs text-muted-foreground">
+                  <span>Model: <span className="font-mono text-foreground">{viewingLog.model}</span></span>
+                  <span>Tokens: <span className="font-mono text-foreground">{viewingLog.promptTokens.toLocaleString()} in / {viewingLog.completionTokens.toLocaleString()} out</span></span>
+                  {viewingLog.cost > 0 && <span>Cost: <span className="font-mono text-foreground">${viewingLog.cost.toFixed(4)}</span></span>}
+                  <span>Duration: <span className="font-mono text-foreground">{(viewingLog.durationMs / 1000).toFixed(1)}s</span></span>
+                  <span>Time: {new Date(viewingLog.createdAt).toLocaleString()}</span>
+                </div>
+                <div>
+                  <h4 className="text-sm font-semibold mb-2">Full Prompt (sent to OpenRouter)</h4>
+                  <pre data-testid="text-full-prompt" className="text-xs bg-muted/50 border rounded-lg p-4 whitespace-pre-wrap break-words overflow-y-auto max-h-[40vh] font-mono">
+                    {viewingLog.promptMessage}
+                  </pre>
+                </div>
+                <div>
+                  <h4 className="text-sm font-semibold mb-2">Response</h4>
+                  <pre data-testid="text-full-response" className="text-xs bg-muted/50 border rounded-lg p-4 whitespace-pre-wrap break-words overflow-y-auto max-h-[30vh] font-mono">
+                    {viewingLog.responseMessage}
+                  </pre>
+                </div>
+              </div>
+            )}
           </DialogContent>
         </Dialog>
 
