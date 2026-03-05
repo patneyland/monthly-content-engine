@@ -399,8 +399,23 @@ export default function Settings() {
         <Card>
           <CardHeader>
             <CardTitle>Prompt Templates</CardTitle>
-            <CardDescription>
-              Click a prompt title to view and edit it. Available variables: {"{{BRAND_CONTEXT}}"} for the full brand identity, {"{{OVERVIEW}}"} for mission & audience, {"{{WRITING_STYLE}}"} for tone & examples, {"{{STRICT_RULES}}"} for do/don't rules & banned phrases, {"{{POST_STYLE}}"} for the selected post type, {"{{TRANSCRIPT}}"} for the call transcript, {"{{NOTES}}"} for transcript notes, {"{{IDEA_TITLE}}"} for the idea title, {"{{IDEA_DESCRIPTION}}"} for the idea description, {"{{INSTRUCTIONS}}"} for additional instructions, {"{{CURRENT_DRAFT}}"} for the existing draft text, and {"{{EDIT_INSTRUCTIONS}}"} for edit-specific instructions.
+            <CardDescription className="space-y-2">
+              <span>Click a prompt title to view and edit it.</span>
+              <span className="block text-xs font-medium text-muted-foreground/80 mt-1">Available variables:</span>
+              <div className="grid grid-cols-2 gap-x-4 gap-y-0.5 text-xs">
+                <span><code className="bg-muted px-1 py-0.5 rounded font-mono text-[11px]">{"{{BRAND_CONTEXT}}"}</code> full brand identity</span>
+                <span><code className="bg-muted px-1 py-0.5 rounded font-mono text-[11px]">{"{{OVERVIEW}}"}</code> mission & audience</span>
+                <span><code className="bg-muted px-1 py-0.5 rounded font-mono text-[11px]">{"{{WRITING_STYLE}}"}</code> tone & examples</span>
+                <span><code className="bg-muted px-1 py-0.5 rounded font-mono text-[11px]">{"{{STRICT_RULES}}"}</code> do/don't rules & banned phrases</span>
+                <span><code className="bg-muted px-1 py-0.5 rounded font-mono text-[11px]">{"{{POST_STYLE}}"}</code> selected post type</span>
+                <span><code className="bg-muted px-1 py-0.5 rounded font-mono text-[11px]">{"{{TRANSCRIPT}}"}</code> call transcript</span>
+                <span><code className="bg-muted px-1 py-0.5 rounded font-mono text-[11px]">{"{{NOTES}}"}</code> transcript notes</span>
+                <span><code className="bg-muted px-1 py-0.5 rounded font-mono text-[11px]">{"{{IDEA_TITLE}}"}</code> idea title</span>
+                <span><code className="bg-muted px-1 py-0.5 rounded font-mono text-[11px]">{"{{IDEA_DESCRIPTION}}"}</code> idea description</span>
+                <span><code className="bg-muted px-1 py-0.5 rounded font-mono text-[11px]">{"{{INSTRUCTIONS}}"}</code> additional instructions</span>
+                <span><code className="bg-muted px-1 py-0.5 rounded font-mono text-[11px]">{"{{CURRENT_DRAFT}}"}</code> existing draft text</span>
+                <span><code className="bg-muted px-1 py-0.5 rounded font-mono text-[11px]">{"{{EDIT_INSTRUCTIONS}}"}</code> edit-specific instructions</span>
+              </div>
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-1">
