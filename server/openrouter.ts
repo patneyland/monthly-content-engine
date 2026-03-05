@@ -83,45 +83,62 @@ async function callOpenRouter(
   return content;
 }
 
+export function buildOverview(bv: BrandVoice): string {
+  if (bv.overviewText) {
+    return `OVERVIEW:\n${bv.overviewText}`;
+  }
+  const parts: string[] = [];
+  if (bv.mission) parts.push(`Mission: ${bv.mission}`);
+  if (bv.audience) parts.push(`Audience: ${bv.audience}`);
+  return parts.join("\n");
+}
+
+export function buildWritingStyle(bv: BrandVoice): string {
+  if (bv.writingStyleText) {
+    return `WRITING STYLE:\n${bv.writingStyleText}`;
+  }
+  const parts: string[] = [];
+  const tone = bv.tone as string[];
+  if (tone.length) parts.push(`Tone: ${tone.join(", ")}`);
+  const examples = bv.examples as string[];
+  if (examples.length) {
+    parts.push(`Example posts to emulate:\n${examples.map((ex, i) => `--- Example ${i + 1} ---\n${ex}`).join("\n\n")}`);
+  }
+  return parts.join("\n\n");
+}
+
+export function buildStrictRules(bv: BrandVoice): string {
+  if (bv.strictRulesText) {
+    return `STRICT RULES:\n${bv.strictRulesText}`;
+  }
+  const parts: string[] = [];
+  const doRules = bv.doRules as string[];
+  const dontRules = bv.dontRules as string[];
+  const banned = bv.bannedPhrases as string[];
+  if (doRules.length) parts.push(`Do: ${doRules.join("; ")}`);
+  if (dontRules.length) parts.push(`Don't: ${dontRules.join("; ")}`);
+  if (banned.length) parts.push(`Banned phrases: ${banned.join(", ")}`);
+  if (bv.ctaStyle) parts.push(`CTA style: ${bv.ctaStyle}`);
+  if (bv.hashtagRules) parts.push(`Hashtag rules: ${bv.hashtagRules}`);
+  return parts.join("\n");
+}
+
 export function buildBrandContext(bv: BrandVoice): string {
   const sections: string[] = [];
-
-  if (bv.overviewText) {
-    sections.push(`OVERVIEW:\n${bv.overviewText}`);
-  } else {
-    if (bv.mission) sections.push(`Mission: ${bv.mission}`);
-    if (bv.audience) sections.push(`Audience: ${bv.audience}`);
-  }
-
-  if (bv.writingStyleText) {
-    sections.push(`WRITING STYLE:\n${bv.writingStyleText}`);
-  } else {
-    const tone = bv.tone as string[];
-    if (tone.length) sections.push(`Tone: ${tone.join(", ")}`);
-    const examples = bv.examples as string[];
-    if (examples.length) {
-      sections.push(`Example posts to emulate:\n${examples.map((ex, i) => `--- Example ${i + 1} ---\n${ex}`).join("\n\n")}`);
-    }
-  }
-
-  if (bv.strictRulesText) {
-    sections.push(`STRICT RULES:\n${bv.strictRulesText}`);
-  } else {
-    const doRules = bv.doRules as string[];
-    const dontRules = bv.dontRules as string[];
-    const banned = bv.bannedPhrases as string[];
-    if (doRules.length) sections.push(`Do: ${doRules.join("; ")}`);
-    if (dontRules.length) sections.push(`Don't: ${dontRules.join("; ")}`);
-    if (banned.length) sections.push(`Banned phrases: ${banned.join(", ")}`);
-    if (bv.ctaStyle) sections.push(`CTA style: ${bv.ctaStyle}`);
-    if (bv.hashtagRules) sections.push(`Hashtag rules: ${bv.hashtagRules}`);
-  }
-
+  const overview = buildOverview(bv);
+  if (overview) sections.push(overview);
+  const style = buildWritingStyle(bv);
+  if (style) sections.push(style);
+  const rules = buildStrictRules(bv);
+  if (rules) sections.push(rules);
   return `BRAND VOICE GUIDELINES:\n${sections.join("\n\n")}`;
 }
 
 function resolvePrompt(template: string, bv: BrandVoice, styleInfo?: { name: string; description: string } | null): string {
   let resolved = template.replaceAll("{{BRAND_CONTEXT}}", buildBrandContext(bv));
+  resolved = resolved.replaceAll("{{OVERVIEW}}", buildOverview(bv));
+  resolved = resolved.replaceAll("{{WRITING_STYLE}}", buildWritingStyle(bv));
+  resolved = resolved.replaceAll("{{STRICT_RULES}}", buildStrictRules(bv));
   const postStyleBlock = styleInfo ? `POST TYPE: ${styleInfo.name}\n${styleInfo.description}` : "";
   resolved = resolved.replaceAll("{{POST_STYLE}}", postStyleBlock);
   return resolved;

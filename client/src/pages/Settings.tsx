@@ -396,7 +396,7 @@ export default function Settings() {
           <CardHeader>
             <CardTitle>Prompt Templates</CardTitle>
             <CardDescription>
-              Click a prompt title to view and edit it. Use {"{{BRAND_CONTEXT}}"} to inject your brand voice guidelines, and {"{{POST_STYLE}}"} for the selected post type.
+              Click a prompt title to view and edit it. Available variables: {"{{BRAND_CONTEXT}}"} for the full brand identity, {"{{OVERVIEW}}"} for mission & audience, {"{{WRITING_STYLE}}"} for tone & examples, {"{{STRICT_RULES}}"} for do/don't rules & banned phrases, and {"{{POST_STYLE}}"} for the selected post type.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-1">
