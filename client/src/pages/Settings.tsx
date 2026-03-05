@@ -7,15 +7,10 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Command, CommandInput, CommandList, CommandEmpty, CommandGroup, CommandItem } from "@/components/ui/command";
 import { useToast } from "@/hooks/use-toast";
-import { Save, CheckCircle2, Loader2, Zap, AlertCircle, Pencil, Eye, Trash2, Lightbulb, PenTool, Download, ChevronLeft, ChevronRight, FileText } from "lucide-react";
+import { Save, CheckCircle2, Loader2, Zap, AlertCircle, Pencil, Eye, Trash2, Lightbulb, PenTool, Download, ChevronLeft, ChevronRight, FileText, Check, ChevronsUpDown } from "lucide-react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useBrand } from "@/lib/brandContext";
@@ -72,6 +67,7 @@ export default function Settings() {
 
   const [llmStatus, setLlmStatus] = useState<{ tested: boolean; success: boolean; message: string } | null>(null);
   const [confirmClear, setConfirmClear] = useState<"ideas" | "drafts" | null>(null);
+  const [openModelPopover, setOpenModelPopover] = useState<string | null>(null);
   const [confirmClearLogs, setConfirmClearLogs] = useState(false);
   const [logPage, setLogPage] = useState(0);
   const LOG_PAGE_SIZE = 20;
@@ -418,25 +414,46 @@ export default function Settings() {
                   <span className="text-sm font-medium">{item.label}</span>
                   <Pencil className="size-4 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
                 </button>
-                <Select
-                  value={promptsForm[item.modelKey]}
-                  onValueChange={(val) => {
-                    const updated = { ...promptsForm, [item.modelKey]: val };
-                    setPromptsForm(updated);
-                    savePromptsMutation.mutate(updated);
-                  }}
-                >
-                  <SelectTrigger data-testid={`select-model-${item.key}`} className="w-[220px] h-8 text-xs shrink-0">
-                    <SelectValue placeholder="Select model" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {availableModels.map((m) => (
-                      <SelectItem key={m.id} value={m.id} className="text-xs">
-                        {m.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <Popover open={openModelPopover === item.key} onOpenChange={(open) => setOpenModelPopover(open ? item.key : null)}>
+                  <PopoverTrigger asChild>
+                    <Button
+                      data-testid={`select-model-${item.key}`}
+                      variant="outline"
+                      role="combobox"
+                      aria-expanded={openModelPopover === item.key}
+                      className="w-[220px] h-8 text-xs shrink-0 justify-between font-normal"
+                    >
+                      {availableModels.find((m) => m.id === promptsForm[item.modelKey])?.name ?? "Select model"}
+                      <ChevronsUpDown className="ml-2 h-3 w-3 shrink-0 opacity-50" />
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-[220px] p-0" align="start">
+                    <Command>
+                      <CommandInput placeholder="Search models..." className="h-8 text-xs" />
+                      <CommandList>
+                        <CommandEmpty className="py-3 text-xs">No model found.</CommandEmpty>
+                        <CommandGroup>
+                          {availableModels.map((m) => (
+                            <CommandItem
+                              key={m.id}
+                              value={m.name}
+                              className="text-xs"
+                              onSelect={() => {
+                                const updated = { ...promptsForm, [item.modelKey]: m.id };
+                                setPromptsForm(updated);
+                                savePromptsMutation.mutate(updated);
+                                setOpenModelPopover(null);
+                              }}
+                            >
+                              <Check className={`mr-2 h-3 w-3 ${promptsForm[item.modelKey] === m.id ? "opacity-100" : "opacity-0"}`} />
+                              {m.name}
+                            </CommandItem>
+                          ))}
+                        </CommandGroup>
+                      </CommandList>
+                    </Command>
+                  </PopoverContent>
+                </Popover>
               </div>
             ))}
             <div className="pt-3">
