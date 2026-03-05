@@ -186,7 +186,7 @@ export class DatabaseStorage implements IStorage {
     if (ideaIds.length === 0) return [];
     return db.select().from(postDrafts)
       .where(inArray(postDrafts.ideaId, ideaIds))
-      .orderBy(postDrafts.updatedAt);
+      .orderBy(desc(postDrafts.createdAt));
   }
 
   async getPostDraft(id: number): Promise<PostDraft | undefined> {
