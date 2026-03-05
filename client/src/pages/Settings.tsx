@@ -400,7 +400,7 @@ export default function Settings() {
           <CardHeader>
             <CardTitle>Prompt Templates</CardTitle>
             <CardDescription>
-              Click a prompt title to view and edit it. Available variables: {"{{BRAND_CONTEXT}}"} for the full brand identity, {"{{OVERVIEW}}"} for mission & audience, {"{{WRITING_STYLE}}"} for tone & examples, {"{{STRICT_RULES}}"} for do/don't rules & banned phrases, and {"{{POST_STYLE}}"} for the selected post type.
+              Click a prompt title to view and edit it. Available variables: {"{{BRAND_CONTEXT}}"} for the full brand identity, {"{{OVERVIEW}}"} for mission & audience, {"{{WRITING_STYLE}}"} for tone & examples, {"{{STRICT_RULES}}"} for do/don't rules & banned phrases, {"{{POST_STYLE}}"} for the selected post type, {"{{TRANSCRIPT}}"} for the call transcript, {"{{NOTES}}"} for transcript notes, {"{{IDEA_TITLE}}"} for the idea title, {"{{IDEA_DESCRIPTION}}"} for the idea description, {"{{INSTRUCTIONS}}"} for additional instructions, {"{{CURRENT_DRAFT}}"} for the existing draft text, and {"{{EDIT_INSTRUCTIONS}}"} for edit-specific instructions.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-1">
@@ -461,7 +461,7 @@ export default function Settings() {
                 </Popover>
               </div>
             ))}
-            <div className="pt-3">
+            <div className="pt-3 flex gap-2">
               <Button
                 data-testid="button-show-brand-context"
                 variant="outline"
@@ -484,6 +484,36 @@ export default function Settings() {
               >
                 {brandContextLoading ? <Loader2 className="size-4 mr-2 animate-spin" /> : <Eye className="size-4 mr-2" />}
                 Show Brand Context{activeBrand ? ` (${activeBrand.name})` : ""}
+              </Button>
+              <Button
+                data-testid="button-reset-prompts"
+                variant="outline"
+                size="sm"
+                className="border-destructive/30 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                disabled={savePromptsMutation.isPending}
+                onClick={async () => {
+                  try {
+                    const res = await apiRequest("POST", "/api/prompts/reset");
+                    const data = await res.json();
+                    setPromptsForm({
+                      ideaExtractionPrompt: data.ideaExtractionPrompt,
+                      postGenerationPrompt: data.postGenerationPrompt,
+                      postRegenerationPrompt: data.postRegenerationPrompt,
+                      editDraftPrompt: data.editDraftPrompt || "",
+                      ideaExtractionModel: data.ideaExtractionModel || "openai/gpt-4o-mini",
+                      postGenerationModel: data.postGenerationModel || "openai/gpt-4o-mini",
+                      postRegenerationModel: data.postRegenerationModel || "openai/gpt-4o-mini",
+                      editDraftModel: data.editDraftModel || "openai/gpt-4o-mini",
+                    });
+                    qc.invalidateQueries({ queryKey: ["/api/prompts"] });
+                    toast({ title: "Prompts Reset", description: "All prompt templates have been reset to defaults." });
+                  } catch (err: any) {
+                    toast({ title: "Error", description: err.message, variant: "destructive" });
+                  }
+                }}
+              >
+                <Trash2 className="size-4 mr-2" />
+                Reset to Defaults
               </Button>
             </div>
           </CardContent>

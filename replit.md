@@ -4,6 +4,7 @@
 A full-stack application that processes monthly call transcripts into LinkedIn posts. It extracts ideas from transcripts using AI (via OpenRouter), generates post drafts, manages brand voice guidelines with detailed post style definitions, and integrates with Loomly for publishing. Supports multiple brands/clients with a brand selector in the sidebar.
 
 ## Recent Changes
+- 2026-03-05: Made entire prompts editable — dynamic content (idea title, description, instructions, transcript, notes, current draft, edit instructions) now injected via template variables instead of being hardcoded in user messages. New variables: `{{TRANSCRIPT}}`, `{{NOTES}}`, `{{IDEA_TITLE}}`, `{{IDEA_DESCRIPTION}}`, `{{INSTRUCTIONS}}`, `{{CURRENT_DRAFT}}`, `{{EDIT_INSTRUCTIONS}}`. Added "Reset to Defaults" button and POST `/api/prompts/reset` endpoint.
 - 2026-03-05: Added "Edit Draft" feature — users can type short edit instructions in a text box on the Posts page and click "Edit Draft" to apply targeted changes via LLM, without fully regenerating. New endpoint POST `/api/posts/:id/edit-draft` and `editPost` function in openrouter.ts.
 - 2026-03-05: Added LLM request logging — all OpenRouter calls now log prompt message, token counts, model, duration to `llm_request_logs` table. Settings page shows paginated log table with Download CSV and Clear Logs. API: GET/DELETE `/api/llm-logs`, GET `/api/llm-logs/download`.
 - 2026-02-26: Added per-prompt model selection — each prompt template (idea extraction, post generation, post regeneration) now has its own model dropdown on Settings page. Models stored in prompt_templates table (ideaExtractionModel, postGenerationModel, postRegenerationModel columns). OpenRouter calls use the corresponding model per prompt.
@@ -41,8 +42,18 @@ A full-stack application that processes monthly call transcripts into LinkedIn p
 - `client/src/lib/queryClient.ts` - TanStack Query client + apiRequest helper
 
 ### Prompt Template Variables
-- `{{BRAND_CONTEXT}}` - Injected brand voice guidelines
-- `{{POST_STYLE}}` - Injected post style name + description
+- `{{BRAND_CONTEXT}}` - Full brand voice guidelines
+- `{{OVERVIEW}}` - Mission & audience
+- `{{WRITING_STYLE}}` - Tone & examples
+- `{{STRICT_RULES}}` - Do/don't rules & banned phrases
+- `{{POST_STYLE}}` - Selected post type name + description
+- `{{TRANSCRIPT}}` - Call transcript (idea extraction)
+- `{{NOTES}}` - Transcript notes (idea extraction)
+- `{{IDEA_TITLE}}` - Idea title (post generation/regeneration/edit)
+- `{{IDEA_DESCRIPTION}}` - Idea description (post generation)
+- `{{INSTRUCTIONS}}` - Additional instructions (post generation/regeneration)
+- `{{CURRENT_DRAFT}}` - Existing draft text (regeneration/edit)
+- `{{EDIT_INSTRUCTIONS}}` - User's edit instructions (edit draft)
 
 ### API Endpoints
 - GET `/api/brands` - List all brands

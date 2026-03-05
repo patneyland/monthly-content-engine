@@ -435,6 +435,79 @@ export async function registerRoutes(
     res.json(prompts);
   });
 
+  app.post("/api/prompts/reset", async (_req, res) => {
+    const prompts = await storage.upsertPromptTemplates({
+      ideaExtractionPrompt: `You are a LinkedIn content strategist. Extract post ideas from a monthly call transcript.
+
+{{BRAND_CONTEXT}}
+
+TRANSCRIPT:
+{{TRANSCRIPT}}
+
+NOTES:
+{{NOTES}}
+
+Return a JSON object with an "ideas" array. Each idea should have "title" (short, catchy) and "description" (1-2 sentences explaining the angle).
+Generate 8-12 ideas. Mix formats: contrarian take, short story, list post, tip post, behind-the-scenes, myth-busting.
+All ideas must be relevant to the transcript and notes provided.`,
+      postGenerationPrompt: `You are a LinkedIn ghostwriter. Write a post draft based on the idea provided.
+
+{{BRAND_CONTEXT}}
+
+{{POST_STYLE}}
+
+IDEA TITLE: {{IDEA_TITLE}}
+IDEA DESCRIPTION: {{IDEA_DESCRIPTION}}
+
+ADDITIONAL INSTRUCTIONS: {{INSTRUCTIONS}}
+
+Rules:
+- LinkedIn-native formatting (short paras, whitespace)
+- Never say "As an AI"
+- Avoid jargon
+- Keep within ~900-1,400 characters
+- Max 8 hashtags
+- End with a light CTA question where appropriate
+- Style must be consistent with the example posts (mimic cadence + tone)
+
+Return a JSON object with: "caption" (string), "hashtags" (array of strings with # prefix), "artworkHeading" (short text for image overlay), "designerNotes" (array of 2-3 design direction bullets).`,
+      postRegenerationPrompt: `You are a LinkedIn ghostwriter. Rewrite and improve the following post draft.
+
+{{BRAND_CONTEXT}}
+
+{{POST_STYLE}}
+
+CURRENT DRAFT:
+{{CURRENT_DRAFT}}
+
+IDEA TITLE: {{IDEA_TITLE}}
+
+ADDITIONAL INSTRUCTIONS: {{INSTRUCTIONS}}
+
+Goals: Improve clarity, reduce AI-ness, keep brand voice. Make it sound more human and authentic.
+
+Return a JSON object with: "caption" (string), "hashtags" (array of strings with # prefix), "artworkHeading" (short text for image overlay), "designerNotes" (array of 2-3 design direction bullets).`,
+      editDraftPrompt: `You are a LinkedIn ghostwriter. Edit the following post draft according to the user's instructions.
+
+{{BRAND_CONTEXT}}
+
+{{POST_STYLE}}
+
+CURRENT DRAFT:
+{{CURRENT_DRAFT}}
+
+IDEA TITLE: {{IDEA_TITLE}}
+
+The user wants to make the following changes:
+{{EDIT_INSTRUCTIONS}}
+
+Goals: Apply the user's requested changes while maintaining brand voice and quality. Keep the overall structure unless the user asks to change it.
+
+Return a JSON object with: "caption" (string), "hashtags" (array of strings with # prefix), "artworkHeading" (short text for image overlay), "designerNotes" (array of 2-3 design direction bullets).`,
+    });
+    res.json(prompts);
+  });
+
   // ── OpenRouter Models ──
   let cachedModels: { data: any[]; fetchedAt: number } | null = null;
   const MODEL_CACHE_TTL = 1000 * 60 * 60;

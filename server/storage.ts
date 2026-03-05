@@ -357,6 +357,12 @@ export class DatabaseStorage implements IStorage {
 
 {{BRAND_CONTEXT}}
 
+TRANSCRIPT:
+{{TRANSCRIPT}}
+
+NOTES:
+{{NOTES}}
+
 Return a JSON object with an "ideas" array. Each idea should have "title" (short, catchy) and "description" (1-2 sentences explaining the angle).
 Generate 8-12 ideas. Mix formats: contrarian take, short story, list post, tip post, behind-the-scenes, myth-busting.
 All ideas must be relevant to the transcript and notes provided.`,
@@ -365,6 +371,11 @@ All ideas must be relevant to the transcript and notes provided.`,
 {{BRAND_CONTEXT}}
 
 {{POST_STYLE}}
+
+IDEA TITLE: {{IDEA_TITLE}}
+IDEA DESCRIPTION: {{IDEA_DESCRIPTION}}
+
+ADDITIONAL INSTRUCTIONS: {{INSTRUCTIONS}}
 
 Rules:
 - LinkedIn-native formatting (short paras, whitespace)
@@ -382,6 +393,13 @@ Return a JSON object with: "caption" (string), "hashtags" (array of strings with
 
 {{POST_STYLE}}
 
+CURRENT DRAFT:
+{{CURRENT_DRAFT}}
+
+IDEA TITLE: {{IDEA_TITLE}}
+
+ADDITIONAL INSTRUCTIONS: {{INSTRUCTIONS}}
+
 Goals: Improve clarity, reduce AI-ness, keep brand voice. Make it sound more human and authentic.
 
 Return a JSON object with: "caption" (string), "hashtags" (array of strings with # prefix), "artworkHeading" (short text for image overlay), "designerNotes" (array of 2-3 design direction bullets).`,
@@ -390,6 +408,14 @@ Return a JSON object with: "caption" (string), "hashtags" (array of strings with
 {{BRAND_CONTEXT}}
 
 {{POST_STYLE}}
+
+CURRENT DRAFT:
+{{CURRENT_DRAFT}}
+
+IDEA TITLE: {{IDEA_TITLE}}
+
+The user wants to make the following changes:
+{{EDIT_INSTRUCTIONS}}
 
 Goals: Apply the user's requested changes while maintaining brand voice and quality. Keep the overall structure unless the user asks to change it.
 
