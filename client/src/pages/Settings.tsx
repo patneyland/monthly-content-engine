@@ -259,185 +259,6 @@ export default function Settings() {
 
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <FileText className="size-5" />
-              LLM Request Log
-            </CardTitle>
-            <CardDescription>View all LLM API requests with prompt details, token counts, model, and timing.</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="flex gap-2">
-              <a href="/api/llm-logs/download" download>
-                <Button data-testid="button-download-logs" variant="outline" size="sm">
-                  <Download className="size-4 mr-2" />
-                  Download CSV
-                </Button>
-              </a>
-              <Button
-                data-testid="button-clear-logs"
-                variant="outline"
-                size="sm"
-                className="border-destructive/30 text-destructive hover:bg-destructive/10 hover:text-destructive"
-                onClick={() => setConfirmClearLogs(true)}
-              >
-                <Trash2 className="size-4 mr-2" />
-                Clear Logs
-              </Button>
-            </div>
-
-            {logsLoading ? (
-              <div className="flex items-center justify-center h-24">
-                <Loader2 className="size-5 animate-spin text-muted-foreground" />
-              </div>
-            ) : !logsData?.logs.length ? (
-              <p data-testid="text-no-logs" className="text-sm text-muted-foreground text-center py-6">No LLM requests logged yet.</p>
-            ) : (
-              <>
-                <div className="overflow-x-auto rounded-lg border">
-                  <table className="w-full text-xs">
-                    <thead>
-                      <tr className="border-b bg-muted/50">
-                        <th className="text-left p-2 font-medium">Time</th>
-                        <th className="text-left p-2 font-medium">Type</th>
-                        <th className="text-left p-2 font-medium">Model</th>
-                        <th className="text-left p-2 font-medium min-w-[200px]">Prompt</th>
-                        <th className="text-left p-2 font-medium min-w-[200px]">Response</th>
-                        <th className="text-right p-2 font-medium">Input Tokens</th>
-                        <th className="text-right p-2 font-medium">Output Tokens</th>
-                        <th className="text-right p-2 font-medium">Cost</th>
-                        <th className="text-right p-2 font-medium">Duration</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {logsData.logs.map((log) => (
-                        <tr key={log.id} data-testid={`row-log-${log.id}`} className="border-b last:border-0 hover:bg-muted/30 transition-colors cursor-pointer" onClick={() => setViewingLog(log)}>
-                          <td className="p-2 whitespace-nowrap text-muted-foreground">
-                            {new Date(log.createdAt).toLocaleString()}
-                          </td>
-                          <td className="p-2">
-                            <span className="inline-flex items-center px-1.5 py-0.5 rounded-md bg-primary/10 text-primary font-medium text-[10px]">
-                              {log.requestType.replace(/_/g, " ")}
-                            </span>
-                          </td>
-                          <td className="p-2 whitespace-nowrap font-mono">{log.model.split("/").pop()}</td>
-                          <td className="p-2 max-w-[300px] truncate text-muted-foreground" title={log.promptMessage}>
-                            {log.promptMessage.substring(0, 120)}{log.promptMessage.length > 120 ? "..." : ""}
-                          </td>
-                          <td className="p-2 max-w-[300px] truncate text-muted-foreground" title={log.responseMessage}>
-                            {(log.responseMessage || "").substring(0, 120)}{(log.responseMessage || "").length > 120 ? "..." : ""}
-                          </td>
-                          <td className="p-2 text-right whitespace-nowrap font-mono">
-                            {log.promptTokens.toLocaleString()}
-                          </td>
-                          <td className="p-2 text-right whitespace-nowrap font-mono">
-                            {log.completionTokens.toLocaleString()}
-                          </td>
-                          <td className="p-2 text-right whitespace-nowrap font-mono">
-                            {log.cost > 0 ? `$${log.cost.toFixed(4)}` : "—"}
-                          </td>
-                          <td className="p-2 text-right whitespace-nowrap font-mono">
-                            {(log.durationMs / 1000).toFixed(1)}s
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-
-                <div className="flex items-center justify-between">
-                  <p className="text-xs text-muted-foreground">
-                    Showing {logPage * LOG_PAGE_SIZE + 1}–{Math.min((logPage + 1) * LOG_PAGE_SIZE, logsData.total)} of {logsData.total}
-                  </p>
-                  <div className="flex gap-1">
-                    <Button
-                      data-testid="button-logs-prev"
-                      variant="outline"
-                      size="sm"
-                      disabled={logPage === 0}
-                      onClick={() => setLogPage((p) => Math.max(0, p - 1))}
-                    >
-                      <ChevronLeft className="size-4" />
-                    </Button>
-                    <Button
-                      data-testid="button-logs-next"
-                      variant="outline"
-                      size="sm"
-                      disabled={(logPage + 1) * LOG_PAGE_SIZE >= (logsData?.total || 0)}
-                      onClick={() => setLogPage((p) => p + 1)}
-                    >
-                      <ChevronRight className="size-4" />
-                    </Button>
-                  </div>
-                </div>
-              </>
-            )}
-          </CardContent>
-        </Card>
-
-        <Dialog open={confirmClearLogs} onOpenChange={setConfirmClearLogs}>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>Clear All LLM Logs?</DialogTitle>
-            </DialogHeader>
-            <p className="text-sm text-muted-foreground">
-              This will permanently remove all LLM request logs. Consider downloading a CSV backup first. This cannot be undone.
-            </p>
-            <DialogFooter>
-              <Button variant="outline" onClick={() => setConfirmClearLogs(false)}>Cancel</Button>
-              <Button
-                data-testid="button-confirm-clear-logs"
-                variant="destructive"
-                disabled={clearLogsMutation.isPending}
-                onClick={() => clearLogsMutation.mutate()}
-              >
-                {clearLogsMutation.isPending && <Loader2 className="size-4 mr-2 animate-spin" />}
-                Clear Logs
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
-
-        <Dialog open={!!viewingLog} onOpenChange={(open) => !open && setViewingLog(null)}>
-          <DialogContent className="max-w-4xl max-h-[85vh] flex flex-col">
-            <DialogHeader>
-              <DialogTitle className="flex items-center gap-2">
-                <FileText className="size-5" />
-                LLM Request Details
-                {viewingLog && (
-                  <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-primary/10 text-primary font-medium text-xs ml-2">
-                    {viewingLog.requestType.replace(/_/g, " ")}
-                  </span>
-                )}
-              </DialogTitle>
-            </DialogHeader>
-            {viewingLog && (
-              <div className="flex-1 overflow-y-auto space-y-4 min-h-0">
-                <div className="flex flex-wrap gap-4 text-xs text-muted-foreground">
-                  <span>Model: <span className="font-mono text-foreground">{viewingLog.model}</span></span>
-                  <span>Tokens: <span className="font-mono text-foreground">{viewingLog.promptTokens.toLocaleString()} in / {viewingLog.completionTokens.toLocaleString()} out</span></span>
-                  {viewingLog.cost > 0 && <span>Cost: <span className="font-mono text-foreground">${viewingLog.cost.toFixed(4)}</span></span>}
-                  <span>Duration: <span className="font-mono text-foreground">{(viewingLog.durationMs / 1000).toFixed(1)}s</span></span>
-                  <span>Time: {new Date(viewingLog.createdAt).toLocaleString()}</span>
-                </div>
-                <div>
-                  <h4 className="text-sm font-semibold mb-2">Full Prompt (sent to OpenRouter)</h4>
-                  <pre data-testid="text-full-prompt" className="text-xs bg-muted/50 border rounded-lg p-4 whitespace-pre-wrap break-words overflow-y-auto max-h-[40vh] font-mono">
-                    {viewingLog.promptMessage}
-                  </pre>
-                </div>
-                <div>
-                  <h4 className="text-sm font-semibold mb-2">Response</h4>
-                  <pre data-testid="text-full-response" className="text-xs bg-muted/50 border rounded-lg p-4 whitespace-pre-wrap break-words overflow-y-auto max-h-[30vh] font-mono">
-                    {viewingLog.responseMessage}
-                  </pre>
-                </div>
-              </div>
-            )}
-          </DialogContent>
-        </Dialog>
-
-        <Card>
-          <CardHeader>
             <CardTitle>Prompt Templates</CardTitle>
             <CardDescription className="space-y-2">
               <span>Click a prompt title to view and edit it.</span>
@@ -787,6 +608,185 @@ export default function Settings() {
             </div>
           </CardContent>
         </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <FileText className="size-5" />
+              LLM Request Log
+            </CardTitle>
+            <CardDescription>View all LLM API requests with prompt details, token counts, model, and timing.</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="flex gap-2">
+              <a href="/api/llm-logs/download" download>
+                <Button data-testid="button-download-logs" variant="outline" size="sm">
+                  <Download className="size-4 mr-2" />
+                  Download CSV
+                </Button>
+              </a>
+              <Button
+                data-testid="button-clear-logs"
+                variant="outline"
+                size="sm"
+                className="border-destructive/30 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                onClick={() => setConfirmClearLogs(true)}
+              >
+                <Trash2 className="size-4 mr-2" />
+                Clear Logs
+              </Button>
+            </div>
+
+            {logsLoading ? (
+              <div className="flex items-center justify-center h-24">
+                <Loader2 className="size-5 animate-spin text-muted-foreground" />
+              </div>
+            ) : !logsData?.logs.length ? (
+              <p data-testid="text-no-logs" className="text-sm text-muted-foreground text-center py-6">No LLM requests logged yet.</p>
+            ) : (
+              <>
+                <div className="overflow-x-auto rounded-lg border">
+                  <table className="w-full text-xs">
+                    <thead>
+                      <tr className="border-b bg-muted/50">
+                        <th className="text-left p-2 font-medium">Time</th>
+                        <th className="text-left p-2 font-medium">Type</th>
+                        <th className="text-left p-2 font-medium">Model</th>
+                        <th className="text-left p-2 font-medium min-w-[200px]">Prompt</th>
+                        <th className="text-left p-2 font-medium min-w-[200px]">Response</th>
+                        <th className="text-right p-2 font-medium">Input Tokens</th>
+                        <th className="text-right p-2 font-medium">Output Tokens</th>
+                        <th className="text-right p-2 font-medium">Cost</th>
+                        <th className="text-right p-2 font-medium">Duration</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {logsData.logs.map((log) => (
+                        <tr key={log.id} data-testid={`row-log-${log.id}`} className="border-b last:border-0 hover:bg-muted/30 transition-colors cursor-pointer" onClick={() => setViewingLog(log)}>
+                          <td className="p-2 whitespace-nowrap text-muted-foreground">
+                            {new Date(log.createdAt).toLocaleString()}
+                          </td>
+                          <td className="p-2">
+                            <span className="inline-flex items-center px-1.5 py-0.5 rounded-md bg-primary/10 text-primary font-medium text-[10px]">
+                              {log.requestType.replace(/_/g, " ")}
+                            </span>
+                          </td>
+                          <td className="p-2 whitespace-nowrap font-mono">{log.model.split("/").pop()}</td>
+                          <td className="p-2 max-w-[300px] truncate text-muted-foreground" title={log.promptMessage}>
+                            {log.promptMessage.substring(0, 120)}{log.promptMessage.length > 120 ? "..." : ""}
+                          </td>
+                          <td className="p-2 max-w-[300px] truncate text-muted-foreground" title={log.responseMessage}>
+                            {(log.responseMessage || "").substring(0, 120)}{(log.responseMessage || "").length > 120 ? "..." : ""}
+                          </td>
+                          <td className="p-2 text-right whitespace-nowrap font-mono">
+                            {log.promptTokens.toLocaleString()}
+                          </td>
+                          <td className="p-2 text-right whitespace-nowrap font-mono">
+                            {log.completionTokens.toLocaleString()}
+                          </td>
+                          <td className="p-2 text-right whitespace-nowrap font-mono">
+                            {log.cost > 0 ? `$${log.cost.toFixed(4)}` : "—"}
+                          </td>
+                          <td className="p-2 text-right whitespace-nowrap font-mono">
+                            {(log.durationMs / 1000).toFixed(1)}s
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+
+                <div className="flex items-center justify-between">
+                  <p className="text-xs text-muted-foreground">
+                    Showing {logPage * LOG_PAGE_SIZE + 1}–{Math.min((logPage + 1) * LOG_PAGE_SIZE, logsData.total)} of {logsData.total}
+                  </p>
+                  <div className="flex gap-1">
+                    <Button
+                      data-testid="button-logs-prev"
+                      variant="outline"
+                      size="sm"
+                      disabled={logPage === 0}
+                      onClick={() => setLogPage((p) => Math.max(0, p - 1))}
+                    >
+                      <ChevronLeft className="size-4" />
+                    </Button>
+                    <Button
+                      data-testid="button-logs-next"
+                      variant="outline"
+                      size="sm"
+                      disabled={(logPage + 1) * LOG_PAGE_SIZE >= (logsData?.total || 0)}
+                      onClick={() => setLogPage((p) => p + 1)}
+                    >
+                      <ChevronRight className="size-4" />
+                    </Button>
+                  </div>
+                </div>
+              </>
+            )}
+          </CardContent>
+        </Card>
+
+        <Dialog open={confirmClearLogs} onOpenChange={setConfirmClearLogs}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Clear All LLM Logs?</DialogTitle>
+            </DialogHeader>
+            <p className="text-sm text-muted-foreground">
+              This will permanently remove all LLM request logs. Consider downloading a CSV backup first. This cannot be undone.
+            </p>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setConfirmClearLogs(false)}>Cancel</Button>
+              <Button
+                data-testid="button-confirm-clear-logs"
+                variant="destructive"
+                disabled={clearLogsMutation.isPending}
+                onClick={() => clearLogsMutation.mutate()}
+              >
+                {clearLogsMutation.isPending && <Loader2 className="size-4 mr-2 animate-spin" />}
+                Clear Logs
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
+        <Dialog open={!!viewingLog} onOpenChange={(open) => !open && setViewingLog(null)}>
+          <DialogContent className="max-w-4xl max-h-[85vh] flex flex-col">
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2">
+                <FileText className="size-5" />
+                LLM Request Details
+                {viewingLog && (
+                  <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-primary/10 text-primary font-medium text-xs ml-2">
+                    {viewingLog.requestType.replace(/_/g, " ")}
+                  </span>
+                )}
+              </DialogTitle>
+            </DialogHeader>
+            {viewingLog && (
+              <div className="flex-1 overflow-y-auto space-y-4 min-h-0">
+                <div className="flex flex-wrap gap-4 text-xs text-muted-foreground">
+                  <span>Model: <span className="font-mono text-foreground">{viewingLog.model}</span></span>
+                  <span>Tokens: <span className="font-mono text-foreground">{viewingLog.promptTokens.toLocaleString()} in / {viewingLog.completionTokens.toLocaleString()} out</span></span>
+                  {viewingLog.cost > 0 && <span>Cost: <span className="font-mono text-foreground">${viewingLog.cost.toFixed(4)}</span></span>}
+                  <span>Duration: <span className="font-mono text-foreground">{(viewingLog.durationMs / 1000).toFixed(1)}s</span></span>
+                  <span>Time: {new Date(viewingLog.createdAt).toLocaleString()}</span>
+                </div>
+                <div>
+                  <h4 className="text-sm font-semibold mb-2">Full Prompt (sent to OpenRouter)</h4>
+                  <pre data-testid="text-full-prompt" className="text-xs bg-muted/50 border rounded-lg p-4 whitespace-pre-wrap break-words overflow-y-auto max-h-[40vh] font-mono">
+                    {viewingLog.promptMessage}
+                  </pre>
+                </div>
+                <div>
+                  <h4 className="text-sm font-semibold mb-2">Response</h4>
+                  <pre data-testid="text-full-response" className="text-xs bg-muted/50 border rounded-lg p-4 whitespace-pre-wrap break-words overflow-y-auto max-h-[30vh] font-mono">
+                    {viewingLog.responseMessage}
+                  </pre>
+                </div>
+              </div>
+            )}
+          </DialogContent>
+        </Dialog>
       </div>
     </Layout>
   );
