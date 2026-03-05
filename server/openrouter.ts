@@ -139,19 +139,44 @@ function resolvePrompt(
   bv: BrandVoice,
   styleInfo?: { name: string; description: string } | null,
   dynamicVars?: Record<string, string>
-): string {
+): { systemPrompt: string; unresolvedVars: Record<string, string> } {
   let resolved = template.replaceAll("{{BRAND_CONTEXT}}", buildBrandContext(bv));
   resolved = resolved.replaceAll("{{OVERVIEW}}", buildOverview(bv));
   resolved = resolved.replaceAll("{{WRITING_STYLE}}", buildWritingStyle(bv));
   resolved = resolved.replaceAll("{{STRICT_RULES}}", buildStrictRules(bv));
   const postStyleBlock = styleInfo ? `POST TYPE: ${styleInfo.name}\n${styleInfo.description}` : "";
   resolved = resolved.replaceAll("{{POST_STYLE}}", postStyleBlock);
+  const unresolvedVars: Record<string, string> = {};
   if (dynamicVars) {
     for (const [key, value] of Object.entries(dynamicVars)) {
-      resolved = resolved.replaceAll(`{{${key}}}`, value);
+      if (resolved.includes(`{{${key}}}`)) {
+        resolved = resolved.replaceAll(`{{${key}}}`, value);
+      } else {
+        unresolvedVars[key] = value;
+      }
     }
   }
-  return resolved;
+  return { systemPrompt: resolved, unresolvedVars };
+}
+
+const VAR_LABELS: Record<string, string> = {
+  TRANSCRIPT: "TRANSCRIPT",
+  NOTES: "NOTES",
+  IDEA_TITLE: "IDEA TITLE",
+  IDEA_DESCRIPTION: "IDEA DESCRIPTION",
+  INSTRUCTIONS: "ADDITIONAL INSTRUCTIONS",
+  CURRENT_DRAFT: "CURRENT DRAFT",
+  EDIT_INSTRUCTIONS: "EDIT INSTRUCTIONS",
+};
+
+function buildUserMessage(unresolvedVars: Record<string, string>): string {
+  const parts: string[] = [];
+  for (const [key, value] of Object.entries(unresolvedVars)) {
+    const label = VAR_LABELS[key] || key;
+    parts.push(`${label}:\n${value}`);
+  }
+  parts.push("Respond in json format.");
+  return parts.join("\n\n");
 }
 
 export async function extractIdeas(
@@ -164,11 +189,11 @@ export async function extractIdeas(
     TRANSCRIPT: transcript,
     NOTES: notes || "None provided.",
   };
-  const systemPrompt = resolvePrompt(prompts.ideaExtractionPrompt, brandVoiceData, null, dynamicVars);
+  const { systemPrompt, unresolvedVars } = resolvePrompt(prompts.ideaExtractionPrompt, brandVoiceData, null, dynamicVars);
 
   const messages = [
     { role: "system", content: systemPrompt },
-    { role: "user", content: "Respond in json format." },
+    { role: "user", content: buildUserMessage(unresolvedVars) },
   ];
 
   const raw = await callOpenRouter(messages, true, prompts.ideaExtractionModel || "openai/gpt-4o-mini", "idea_extraction");
@@ -198,11 +223,11 @@ export async function generatePost(
     IDEA_DESCRIPTION: ideaDescription,
     INSTRUCTIONS: instructions || "None.",
   };
-  const systemPrompt = resolvePrompt(prompts.postGenerationPrompt, brandVoiceData, styleInfo, dynamicVars);
+  const { systemPrompt, unresolvedVars } = resolvePrompt(prompts.postGenerationPrompt, brandVoiceData, styleInfo, dynamicVars);
 
   const messages = [
     { role: "system", content: systemPrompt },
-    { role: "user", content: "Respond in json format." },
+    { role: "user", content: buildUserMessage(unresolvedVars) },
   ];
 
   const raw = await callOpenRouter(messages, true, prompts.postGenerationModel || "openai/gpt-4o-mini", "post_generation");
@@ -231,11 +256,11 @@ export async function regeneratePost(
     IDEA_TITLE: ideaTitle,
     INSTRUCTIONS: instructions || "None.",
   };
-  const systemPrompt = resolvePrompt(prompts.postRegenerationPrompt, brandVoiceData, styleInfo, dynamicVars);
+  const { systemPrompt, unresolvedVars } = resolvePrompt(prompts.postRegenerationPrompt, brandVoiceData, styleInfo, dynamicVars);
 
   const messages = [
     { role: "system", content: systemPrompt },
-    { role: "user", content: "Respond in json format." },
+    { role: "user", content: buildUserMessage(unresolvedVars) },
   ];
 
   const raw = await callOpenRouter(messages, true, prompts.postRegenerationModel || "openai/gpt-4o-mini", "post_regeneration");
@@ -265,11 +290,11 @@ export async function editPost(
     IDEA_TITLE: ideaTitle,
     EDIT_INSTRUCTIONS: editInstructions,
   };
-  const systemPrompt = resolvePrompt(editPrompt, brandVoiceData, styleInfo, dynamicVars);
+  const { systemPrompt, unresolvedVars } = resolvePrompt(editPrompt, brandVoiceData, styleInfo, dynamicVars);
 
   const messages = [
     { role: "system", content: systemPrompt },
-    { role: "user", content: "Respond in json format." },
+    { role: "user", content: buildUserMessage(unresolvedVars) },
   ];
 
   const raw = await callOpenRouter(messages, true, prompts.editDraftModel || prompts.postRegenerationModel || "openai/gpt-4o-mini", "edit_draft");
