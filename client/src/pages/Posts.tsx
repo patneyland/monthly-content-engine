@@ -156,8 +156,10 @@ export default function Posts() {
 
   const regenMutation = useMutation({
     mutationFn: async () => {
-      if (!selectedPostId) return;
-      await saveMutation.mutateAsync();
+      if (!selectedPostId) {
+        throw new Error("Please select a post first.");
+      }
+      await apiRequest("PATCH", `/api/posts/${selectedPostId}`, editState);
       const res = await apiRequest("POST", `/api/posts/${selectedPostId}/regenerate`, { brandVoiceId: activeBrandId });
       return res.json();
     },
@@ -180,8 +182,10 @@ export default function Posts() {
 
   const editDraftMutation = useMutation({
     mutationFn: async () => {
-      if (!selectedPostId || !editDraftText.trim()) return;
-      await saveMutation.mutateAsync();
+      if (!selectedPostId || !editDraftText.trim()) {
+        throw new Error("Please select a post and enter edit instructions.");
+      }
+      await apiRequest("PATCH", `/api/posts/${selectedPostId}`, editState);
       const res = await apiRequest("POST", `/api/posts/${selectedPostId}/edit-draft`, {
         brandVoiceId: activeBrandId,
         editInstructions: editDraftText.trim(),
