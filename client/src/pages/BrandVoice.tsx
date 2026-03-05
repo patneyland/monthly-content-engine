@@ -242,7 +242,7 @@ export default function BrandVoice() {
             <Card>
               <CardHeader>
                 <CardTitle>Strict Rules</CardTitle>
-                <CardDescription>List your do's, don'ts, banned phrases, CTA style, and hashtag rules. The AI will follow these strictly when generating content.</CardDescription>
+                <CardDescription>List your do's, don'ts, banned phrases, and CTA style. The AI will follow these strictly when generating content.</CardDescription>
               </CardHeader>
               <CardContent>
                 <Textarea
@@ -250,7 +250,7 @@ export default function BrandVoice() {
                   value={voice.strictRulesText}
                   onChange={(e) => setVoice({...voice, strictRulesText: e.target.value})}
                   className="min-h-[300px]"
-                  placeholder={"Do:\n- Use short paragraphs\n- Focus on actionable advice\n- Share personal failures\n\nDon't:\n- No corporate jargon\n- Don't use 'delve' or 'landscape'\n- No clickbait\n\nBanned phrases: Game-changer, Revolutionary, Synergy\n\nCTA style: Ask a specific question related to the reader's experience.\n\nHashtag rules: Max 3-5 hashtags, specific to the niche."}
+                  placeholder={"Do:\n- Use short paragraphs\n- Focus on actionable advice\n- Share personal failures\n\nDon't:\n- No corporate jargon\n- Don't use 'delve' or 'landscape'\n- No clickbait\n\nBanned phrases: Game-changer, Revolutionary, Synergy\n\nCTA style: Ask a specific question related to the reader's experience."}
                 />
               </CardContent>
             </Card>

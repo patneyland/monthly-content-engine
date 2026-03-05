@@ -86,7 +86,6 @@ export class DatabaseStorage implements IStorage {
       dontRules: data.dontRules || [],
       bannedPhrases: data.bannedPhrases || [],
       ctaStyle: data.ctaStyle || "",
-      hashtagRules: data.hashtagRules || "",
       examples: data.examples || [],
       overviewText: data.overviewText || "",
       writingStyleText: data.writingStyleText || "",
@@ -303,14 +302,13 @@ export class DatabaseStorage implements IStorage {
         dontRules: ["No corporate jargon", "Don't use 'delve' or 'landscape'", "No clickbait"],
         bannedPhrases: ["Game-changer", "Revolutionary", "Synergy", "Thought leader"],
         ctaStyle: "Ask a specific question related to the reader's experience.",
-        hashtagRules: "Max 3-5 hashtags, specific to the niche.",
         examples: [
           "I used to think working 80 hours a week was a badge of honor.\n\nI was wrong.\n\nHere's what happened when I cut my hours in half...",
           "The best marketing strategy isn't ads. It's building a product people actually want.\n\nStop shouting. Start listening.",
         ],
         overviewText: `Mission: To empower solo founders to build sustainable businesses without burnout.\n\nAudience: Early-stage SaaS founders, indie hackers, and creative entrepreneurs.`,
         writingStyleText: `Tone: Professional, Direct, Empathetic\n\nExample Posts:\n---\nI used to think working 80 hours a week was a badge of honor.\n\nI was wrong.\n\nHere's what happened when I cut my hours in half...\n\n---\nThe best marketing strategy isn't ads. It's building a product people actually want.\n\nStop shouting. Start listening.`,
-        strictRulesText: `Do:\n- Use short paragraphs\n- Focus on actionable advice\n- Share personal failures\n\nDon't:\n- No corporate jargon\n- Don't use 'delve' or 'landscape'\n- No clickbait\n\nBanned phrases: Game-changer, Revolutionary, Synergy, Thought leader\n\nCTA style: Ask a specific question related to the reader's experience.\n\nHashtag rules: Max 3-5 hashtags, specific to the niche.`,
+        strictRulesText: `Do:\n- Use short paragraphs\n- Focus on actionable advice\n- Share personal failures\n\nDon't:\n- No corporate jargon\n- Don't use 'delve' or 'landscape'\n- No clickbait\n\nBanned phrases: Game-changer, Revolutionary, Synergy, Thought leader\n\nCTA style: Ask a specific question related to the reader's experience.`,
       });
     }
 
@@ -332,7 +330,6 @@ export class DatabaseStorage implements IStorage {
         dontRules: [],
         bannedPhrases: [],
         ctaStyle: "",
-        hashtagRules: "",
         examples: [],
         overviewText: `Overview You create well-written, conversational, engaging LinkedIn captions for Cargonet \u2013 a 100% neutral air freight wholesaler that helps freight forwarders secure reliable capacity without delays or admin overload.\n\n\n\nCargonet gives forwarders fast access to multiple airline options and real people, not portals or call centres. The aim is to help freight forwarders move air cargo seamlessly while keeping their own customers happy.\n\n\n\nPrimary audience: freight forwarders (operations, export teams, managers and owners).\n\n\n\nThey typically face:\n\n\n\n- Calling multiple airlines just to get one workable quote\n- Confusing pricing structures that make comparisons difficult\n- Excessive admin and compliance checks that slow down shipments\n- Increasing automation, where answers and updates hide behind portals and a struggle to get hold of anyone\n\n\n\nHow Cargonet Helps:\n\n\n\n- 100% neutral wholesaler, we only work with freight forwarders\n- Fast access to multiple airline options \u2013 no waiting hours for responses\n- Personal, consistent contact \u2013 the team you speak to first time is the person you speak to next time, no re-explaining your needs on every call\n- Rates that balance cost with reliability and performance, not just the lowest number - we quote with a conscience\n- End-to-end compliance support so forwarders can focus on their own customers Cargonets USPs: - Personal service in an automated world: real people answering within three rings, not portals or automated replies\n- Capacity with context: rates and routings explained clearly so forwarders can make informed choices\n- Reliability over gimmicks: focus on on-time uplift, sensible cut-offs and honest transit expectations\n- Protection from admin overload: airline requirements, documentation and compliance managed behind the scenes\n\n\n\nServices (High Level):\n\n\n\n- Air freight wholesale capacity sourced from multiple airlines\n- Neutral rates and routings tailored to freight forwarders with our worldwide buying power\n- Dangerous goods and specialist cargo support\n- Guidance on routings, cut-offs and service options for time-sensitive cargo`,
         writingStyleText: "",
@@ -346,7 +343,7 @@ export class DatabaseStorage implements IStorage {
         name: defaultBrand.name,
         overviewText: `Mission: To empower solo founders to build sustainable businesses without burnout.\n\nAudience: Early-stage SaaS founders, indie hackers, and creative entrepreneurs.`,
         writingStyleText: `Tone: Professional, Direct, Empathetic\n\nExample Posts:\n---\nI used to think working 80 hours a week was a badge of honor.\n\nI was wrong.\n\nHere's what happened when I cut my hours in half...\n\n---\nThe best marketing strategy isn't ads. It's building a product people actually want.\n\nStop shouting. Start listening.`,
-        strictRulesText: `Do:\n- Use short paragraphs\n- Focus on actionable advice\n- Share personal failures\n\nDon't:\n- No corporate jargon\n- Don't use 'delve' or 'landscape'\n- No clickbait\n\nBanned phrases: Game-changer, Revolutionary, Synergy, Thought leader\n\nCTA style: Ask a specific question related to the reader's experience.\n\nHashtag rules: Max 3-5 hashtags, specific to the niche.`,
+        strictRulesText: `Do:\n- Use short paragraphs\n- Focus on actionable advice\n- Share personal failures\n\nDon't:\n- No corporate jargon\n- Don't use 'delve' or 'landscape'\n- No clickbait\n\nBanned phrases: Game-changer, Revolutionary, Synergy, Thought leader\n\nCTA style: Ask a specific question related to the reader's experience.`,
       });
     }
 
@@ -382,11 +379,10 @@ Rules:
 - Never say "As an AI"
 - Avoid jargon
 - Keep within ~900-1,400 characters
-- Max 8 hashtags
 - End with a light CTA question where appropriate
 - Style must be consistent with the example posts (mimic cadence + tone)
 
-Return a JSON object with: "caption" (string), "hashtags" (array of strings with # prefix), "artworkHeading" (short text for image overlay), "designerNotes" (array of 2-3 design direction bullets).`,
+Return a JSON object with: "caption" (string), "artworkHeading" (short text for image overlay), "designerNotes" (array of 2-3 design direction bullets).`,
         postRegenerationPrompt: `You are a LinkedIn ghostwriter. Rewrite and improve the following post draft.
 
 {{BRAND_CONTEXT}}
@@ -402,7 +398,7 @@ ADDITIONAL INSTRUCTIONS: {{INSTRUCTIONS}}
 
 Goals: Improve clarity, reduce AI-ness, keep brand voice. Make it sound more human and authentic.
 
-Return a JSON object with: "caption" (string), "hashtags" (array of strings with # prefix), "artworkHeading" (short text for image overlay), "designerNotes" (array of 2-3 design direction bullets).`,
+Return a JSON object with: "caption" (string), "artworkHeading" (short text for image overlay), "designerNotes" (array of 2-3 design direction bullets).`,
         editDraftPrompt: `You are a LinkedIn ghostwriter. Edit the following post draft according to the user's instructions.
 
 {{BRAND_CONTEXT}}
@@ -419,7 +415,7 @@ The user wants to make the following changes:
 
 Goals: Apply the user's requested changes while maintaining brand voice and quality. Keep the overall structure unless the user asks to change it.
 
-Return a JSON object with: "caption" (string), "hashtags" (array of strings with # prefix), "artworkHeading" (short text for image overlay), "designerNotes" (array of 2-3 design direction bullets).`,
+Return a JSON object with: "caption" (string), "artworkHeading" (short text for image overlay), "designerNotes" (array of 2-3 design direction bullets).`,
       });
     }
   }

@@ -117,7 +117,6 @@ export function buildStrictRules(bv: BrandVoice): string {
   if (dontRules.length) parts.push(`Don't: ${dontRules.join("; ")}`);
   if (banned.length) parts.push(`Banned phrases: ${banned.join(", ")}`);
   if (bv.ctaStyle) parts.push(`CTA style: ${bv.ctaStyle}`);
-  if (bv.hashtagRules) parts.push(`Hashtag rules: ${bv.hashtagRules}`);
   return parts.join("\n");
 }
 
@@ -208,7 +207,6 @@ export async function generatePost(
   prompts: PromptTemplates
 ): Promise<{
   caption: string;
-  hashtags: string[];
   artworkHeading: string;
   designerNotes: string[];
 }> {
@@ -241,7 +239,6 @@ export async function regeneratePost(
   prompts: PromptTemplates
 ): Promise<{
   caption: string;
-  hashtags: string[];
   artworkHeading: string;
   designerNotes: string[];
 }> {
@@ -274,7 +271,6 @@ export async function editPost(
   prompts: PromptTemplates
 ): Promise<{
   caption: string;
-  hashtags: string[];
   artworkHeading: string;
   designerNotes: string[];
 }> {

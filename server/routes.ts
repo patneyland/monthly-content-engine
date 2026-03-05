@@ -211,7 +211,6 @@ export async function registerRoutes(
           title: idea.title,
           caption: generated.caption,
           instructions: idea.description,
-          hashtags: generated.hashtags,
           artworkHeading: generated.artworkHeading,
           designerNotes: generated.designerNotes,
           status: "DRAFT",
@@ -284,7 +283,6 @@ export async function registerRoutes(
 
       const updated = await storage.updatePostDraft(id, {
         caption: generated.caption,
-        hashtags: generated.hashtags,
         artworkHeading: generated.artworkHeading,
         designerNotes: generated.designerNotes,
         status: "DRAFT",
@@ -322,7 +320,6 @@ export async function registerRoutes(
 
       const updated = await storage.updatePostDraft(id, {
         caption: generated.caption,
-        hashtags: generated.hashtags,
         artworkHeading: generated.artworkHeading,
         designerNotes: generated.designerNotes,
         status: "DRAFT",
@@ -352,7 +349,6 @@ export async function registerRoutes(
 
       const payload = {
         caption: draft.caption,
-        hashtags: draft.hashtags,
         artworkHeading: draft.artworkHeading,
         designerNotes: draft.designerNotes,
         source: "Monthly Content Engine",
@@ -466,11 +462,10 @@ Rules:
 - Never say "As an AI"
 - Avoid jargon
 - Keep within ~900-1,400 characters
-- Max 8 hashtags
 - End with a light CTA question where appropriate
 - Style must be consistent with the example posts (mimic cadence + tone)
 
-Return a JSON object with: "caption" (string), "hashtags" (array of strings with # prefix), "artworkHeading" (short text for image overlay), "designerNotes" (array of 2-3 design direction bullets).`,
+Return a JSON object with: "caption" (string), "artworkHeading" (short text for image overlay), "designerNotes" (array of 2-3 design direction bullets).`,
       postRegenerationPrompt: `You are a LinkedIn ghostwriter. Rewrite and improve the following post draft.
 
 {{BRAND_CONTEXT}}
@@ -486,7 +481,7 @@ ADDITIONAL INSTRUCTIONS: {{INSTRUCTIONS}}
 
 Goals: Improve clarity, reduce AI-ness, keep brand voice. Make it sound more human and authentic.
 
-Return a JSON object with: "caption" (string), "hashtags" (array of strings with # prefix), "artworkHeading" (short text for image overlay), "designerNotes" (array of 2-3 design direction bullets).`,
+Return a JSON object with: "caption" (string), "artworkHeading" (short text for image overlay), "designerNotes" (array of 2-3 design direction bullets).`,
       editDraftPrompt: `You are a LinkedIn ghostwriter. Edit the following post draft according to the user's instructions.
 
 {{BRAND_CONTEXT}}
@@ -503,7 +498,7 @@ The user wants to make the following changes:
 
 Goals: Apply the user's requested changes while maintaining brand voice and quality. Keep the overall structure unless the user asks to change it.
 
-Return a JSON object with: "caption" (string), "hashtags" (array of strings with # prefix), "artworkHeading" (short text for image overlay), "designerNotes" (array of 2-3 design direction bullets).`,
+Return a JSON object with: "caption" (string), "artworkHeading" (short text for image overlay), "designerNotes" (array of 2-3 design direction bullets).`,
     });
     res.json(prompts);
   });

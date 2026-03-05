@@ -13,7 +13,6 @@ export interface BrandVoice {
   dontRules: string[];
   bannedPhrases: string[];
   ctaStyle: string;
-  hashtagRules: string;
   examples: string[];
 }
 
@@ -33,7 +32,6 @@ export interface PostDraft {
   title: string;
   caption: string;
   instructions: string; // New field for editable idea instructions
-  hashtags: string[];
   artworkHeading: string;
   designerNotes: string[];
   lastUpdated: string;
@@ -62,7 +60,6 @@ export const initialBrandVoice: BrandVoice = {
   dontRules: ["No corporate jargon", "Don't use 'delve' or 'landscape'", "No clickbait"],
   bannedPhrases: ["Game-changer", "Revolutionary", "Synergy", "Thought leader"],
   ctaStyle: "Ask a specific question related to the reader's experience.",
-  hashtagRules: "Max 3-5 hashtags, specific to the niche.",
   examples: [
     "I used to think working 80 hours a week was a badge of honor.\n\nI was wrong.\n\nHere's what happened when I cut my hours in half...",
     "The best marketing strategy isn't ads. It's building a product people actually want.\n\nStop shouting. Start listening."
@@ -109,7 +106,6 @@ export const mockPosts: PostDraft[] = [
     title: "The Myth of Overnight Success",
     caption: "They say it takes 10 years to become an overnight success.\n\nI used to roll my eyes at this cliché. Then I lived it.\n\nWhen we launched our flagship product last month, the numbers looked like a rocket ship. But the chart doesn't show the 4 failed pivots, the 3 years of zero revenue, and the countless late nights debugging code.\n\nSuccess isn't a straight line. It's a messy squiggle.\n\nWhat's one 'failure' that actually set you up for a later win?",
     instructions: "Contrarian take on how 'overnight' successes usually take 10 years.",
-    hashtags: ["#StartupLife", "#Entrepreneurship", "#Resilience"],
     artworkHeading: "Success is an Iceberg",
     designerNotes: ["Minimalist illustration of an iceberg", "Dark background", "White text"],
     lastUpdated: "2024-05-12T10:30:00Z"
@@ -122,7 +118,6 @@ export const mockPosts: PostDraft[] = [
     title: "Why I Fired My Best Client",
     caption: "It was the hardest decision of my career.\n\nClient X represented 40% of our revenue. But they took up 80% of our mental energy.\n\nThe constant scope creep. The late night calls. The disrespect to my team.\n\nSo I fired them.\n\nIt was terrifying. But the next month, something amazing happened. We had space to breathe. Morale skyrocketed. And we closed 3 new clients who actually aligned with our values.\n\nSometimes you have to prune the tree to let it grow.",
     instructions: "Story about setting boundaries and how it improved profitability.",
-    hashtags: ["#Leadership", "#MentalHealth", "#BusinessGrowth"],
     artworkHeading: "Revenue is Vanity, Sanity is Sanity",
     designerNotes: ["Photo of a peaceful workspace", "Soft lighting"],
     lastUpdated: "2024-05-12T14:15:00Z"
