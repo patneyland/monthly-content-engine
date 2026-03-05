@@ -70,7 +70,7 @@ export default function Settings() {
   const [openModelPopover, setOpenModelPopover] = useState<string | null>(null);
   const [confirmClearLogs, setConfirmClearLogs] = useState(false);
   const [logPage, setLogPage] = useState(0);
-  const LOG_PAGE_SIZE = 20;
+  const LOG_PAGE_SIZE = 10;
 
   useEffect(() => {
     if (settings) {
