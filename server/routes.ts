@@ -204,7 +204,7 @@ export async function registerRoutes(
         const idea = allIdeas.find((i) => i.id === ideaId);
         if (!idea) continue;
 
-        const generated = await generatePost(idea.title, idea.description, "", "", bv, prompts);
+        const generated = await generatePost(idea.title, idea.description, "", idea.postStyle || "", bv, prompts);
 
         const draft = await storage.createPostDraft({
           ideaId: idea.id,
@@ -215,7 +215,7 @@ export async function registerRoutes(
           artworkHeading: generated.artworkHeading,
           designerNotes: generated.designerNotes,
           status: "DRAFT",
-          style: "",
+          style: idea.postStyle || "",
         });
 
         results.push(draft);
