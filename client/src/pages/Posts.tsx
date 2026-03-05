@@ -15,7 +15,8 @@ import {
   Type,
   Loader2,
   Inbox,
-  Trash2
+  Trash2,
+  Pencil
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
@@ -66,6 +67,7 @@ export default function Posts() {
 
   const [activeMonth, setActiveMonth] = useState<string>("");
   const [selectedPostId, setSelectedPostId] = useState<number | null>(null);
+  const [editDraftText, setEditDraftText] = useState<string>("");
 
   const ideaMonths = allIdeas.map(i => i.targetMonth).filter(Boolean);
   const postMonths = allPosts.map(p => p.targetMonth).filter(Boolean);
@@ -170,6 +172,34 @@ export default function Posts() {
         });
       }
       toast({ title: "Regenerated", description: "A new draft has been generated." });
+    },
+    onError: (err: Error) => {
+      toast({ title: "Error", description: err.message, variant: "destructive" });
+    },
+  });
+
+  const editDraftMutation = useMutation({
+    mutationFn: async () => {
+      if (!selectedPostId || !editDraftText.trim()) return;
+      await saveMutation.mutateAsync();
+      const res = await apiRequest("POST", `/api/posts/${selectedPostId}/edit-draft`, {
+        brandVoiceId: activeBrandId,
+        editInstructions: editDraftText.trim(),
+      });
+      return res.json();
+    },
+    onSuccess: (data) => {
+      qc.invalidateQueries({ queryKey: ["/api/posts"] });
+      if (data) {
+        setEditState({
+          caption: data.caption,
+          instructions: editState.instructions,
+          style: editState.style,
+          artworkHeading: data.artworkHeading,
+        });
+      }
+      setEditDraftText("");
+      toast({ title: "Draft edited", description: "Your changes have been applied." });
     },
     onError: (err: Error) => {
       toast({ title: "Error", description: err.message, variant: "destructive" });
@@ -364,7 +394,29 @@ export default function Posts() {
                     </div>
                   </div>
                   
-                  <div className="pt-4">
+                  <div className="pt-4 space-y-2">
+                     <Textarea
+                       data-testid="input-edit-draft"
+                       placeholder="Describe the changes you want…"
+                       value={editDraftText}
+                       onChange={(e) => setEditDraftText(e.target.value)}
+                       className="text-xs min-h-[60px] resize-none"
+                       rows={2}
+                     />
+                     <Button
+                       data-testid="button-edit-draft"
+                       variant="outline"
+                       className="w-full text-xs h-9 border-dashed text-muted-foreground hover:text-foreground"
+                       onClick={() => editDraftMutation.mutate()}
+                       disabled={editDraftMutation.isPending || !editDraftText.trim()}
+                     >
+                       {editDraftMutation.isPending ? (
+                         <Loader2 className="size-3 mr-2 animate-spin" />
+                       ) : (
+                         <Pencil className="size-3 mr-2" />
+                       )}
+                       Edit Draft
+                     </Button>
                      <Button
                        data-testid="button-regenerate"
                        variant="outline"

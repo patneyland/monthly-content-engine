@@ -4,6 +4,7 @@
 A full-stack application that processes monthly call transcripts into LinkedIn posts. It extracts ideas from transcripts using AI (via OpenRouter), generates post drafts, manages brand voice guidelines with detailed post style definitions, and integrates with Loomly for publishing. Supports multiple brands/clients with a brand selector in the sidebar.
 
 ## Recent Changes
+- 2026-03-05: Added "Edit Draft" feature — users can type short edit instructions in a text box on the Posts page and click "Edit Draft" to apply targeted changes via LLM, without fully regenerating. New endpoint POST `/api/posts/:id/edit-draft` and `editPost` function in openrouter.ts.
 - 2026-03-05: Added LLM request logging — all OpenRouter calls now log prompt message, token counts, model, duration to `llm_request_logs` table. Settings page shows paginated log table with Download CSV and Clear Logs. API: GET/DELETE `/api/llm-logs`, GET `/api/llm-logs/download`.
 - 2026-02-26: Added per-prompt model selection — each prompt template (idea extraction, post generation, post regeneration) now has its own model dropdown on Settings page. Models stored in prompt_templates table (ideaExtractionModel, postGenerationModel, postRegenerationModel columns). OpenRouter calls use the corresponding model per prompt.
 - 2026-02-25: Added individual draft deletion — DELETE /api/posts/:id endpoint, deletePostDraft in storage, delete button in Posts editor header

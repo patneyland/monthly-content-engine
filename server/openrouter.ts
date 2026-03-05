@@ -201,6 +201,34 @@ export async function regeneratePost(
   return JSON.parse(raw);
 }
 
+export async function editPost(
+  currentCaption: string,
+  ideaTitle: string,
+  editInstructions: string,
+  style: string,
+  brandVoiceData: BrandVoice,
+  prompts: PromptTemplates
+): Promise<{
+  caption: string;
+  hashtags: string[];
+  artworkHeading: string;
+  designerNotes: string[];
+}> {
+  const styleInfo = style
+    ? (brandVoiceData.postStyles as { name: string; description: string }[]).find((s) => s.name === style)
+    : null;
+
+  const systemPrompt = resolvePrompt(prompts.postRegenerationPrompt, brandVoiceData, styleInfo);
+
+  const messages = [
+    { role: "system", content: systemPrompt },
+    { role: "user", content: `This is the current post:\n${currentCaption}\n\nIDEA TITLE: ${ideaTitle}\n\nThe user wants to make the following changes:\n${editInstructions}\n\nRespond in json format.` },
+  ];
+
+  const raw = await callOpenRouter(messages, true, prompts.postRegenerationModel || "openai/gpt-4o-mini", "post_regeneration");
+  return JSON.parse(raw);
+}
+
 export async function testLLMConnection(): Promise<{ success: boolean; message: string }> {
   try {
     const messages = [

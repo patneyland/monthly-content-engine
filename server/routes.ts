@@ -9,7 +9,7 @@ import {
   insertIntegrationSettingsSchema,
   insertPromptTemplatesSchema,
 } from "@shared/schema";
-import { extractIdeas, generatePost, regeneratePost, testLLMConnection, buildBrandContext } from "./openrouter";
+import { extractIdeas, generatePost, regeneratePost, editPost, testLLMConnection, buildBrandContext } from "./openrouter";
 import { z } from "zod";
 
 function formatCreatedAtMonth(date: Date): string {
@@ -292,6 +292,44 @@ export async function registerRoutes(
     } catch (err: any) {
       console.error("Regenerate error:", err);
       res.status(500).json({ message: err.message || "Failed to regenerate" });
+    }
+  });
+
+  // ── Edit Draft (LLM) ──
+  app.post("/api/posts/:id/edit-draft", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const { brandVoiceId, editInstructions } = req.body;
+      if (!editInstructions || !editInstructions.trim()) {
+        return res.status(400).json({ message: "Edit instructions are required" });
+      }
+      const draft = await storage.getPostDraft(id);
+      if (!draft) return res.status(404).json({ message: "Post not found" });
+
+      const bv = brandVoiceId ? await storage.getBrandVoice(brandVoiceId) : (await storage.getAllBrands())[0];
+      if (!bv) return res.status(404).json({ message: "Brand not found" });
+      const prompts = await storage.getPromptTemplates();
+      const generated = await editPost(
+        draft.caption,
+        draft.title,
+        editInstructions,
+        draft.style,
+        bv,
+        prompts
+      );
+
+      const updated = await storage.updatePostDraft(id, {
+        caption: generated.caption,
+        hashtags: generated.hashtags,
+        artworkHeading: generated.artworkHeading,
+        designerNotes: generated.designerNotes,
+        status: "DRAFT",
+      });
+
+      res.json(updated);
+    } catch (err: any) {
+      console.error("Edit draft error:", err);
+      res.status(500).json({ message: err.message || "Failed to edit draft" });
     }
   });
 
