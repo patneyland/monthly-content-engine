@@ -13,27 +13,55 @@ interface OpenRouterResponse {
   };
 }
 
+function escapeControlCharsInStrings(json: string): string {
+  let result = "";
+  let inString = false;
+  let i = 0;
+  while (i < json.length) {
+    const ch = json[i];
+    const code = ch.charCodeAt(0);
+    if (inString) {
+      if (ch === "\\") {
+        result += ch;
+        i++;
+        if (i < json.length) {
+          result += json[i];
+        }
+      } else if (ch === '"') {
+        result += ch;
+        inString = false;
+      } else if (code < 0x20) {
+        switch (code) {
+          case 0x09: result += "\\t"; break;
+          case 0x0A: result += "\\n"; break;
+          case 0x0D: result += "\\r"; break;
+          default: result += " "; break;
+        }
+      } else {
+        result += ch;
+      }
+    } else {
+      if (ch === '"') {
+        inString = true;
+      }
+      result += ch;
+    }
+    i++;
+  }
+  return result;
+}
+
 function sanitizeJsonString(raw: string): string {
   let cleaned = raw.trim();
   const fenceMatch = cleaned.match(/```(?:json)?\s*([\s\S]*?)```/);
   if (fenceMatch) {
     cleaned = fenceMatch[1].trim();
   }
-  cleaned = cleaned.replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g, " ");
   try {
     JSON.parse(cleaned);
     return cleaned;
   } catch {
-    cleaned = cleaned.replace(/"(?:[^"\\]|\\.)*"/g, (match) => {
-      return match.replace(/[\x00-\x1F]/g, (ch) => {
-        switch (ch.charCodeAt(0)) {
-          case 0x09: return "\\t";
-          case 0x0A: return "\\n";
-          case 0x0D: return "\\r";
-          default: return " ";
-        }
-      });
-    });
+    cleaned = escapeControlCharsInStrings(cleaned);
     return cleaned;
   }
 }
