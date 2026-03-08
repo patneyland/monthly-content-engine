@@ -205,7 +205,7 @@ function buildUserMessage(unresolvedVars: Record<string, string>): string {
     const label = VAR_LABELS[key] || key;
     parts.push(`${label}:\n${value}`);
   }
-  return parts.join("\n\n");
+  return parts.length > 0 ? parts.join("\n\n") : "Please proceed with the instructions above.";
 }
 
 export async function extractIdeas(

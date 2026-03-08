@@ -15,6 +15,8 @@ import type { BrandVoice, PromptTemplates } from "@shared/schema";
 
 const hasApiKey = !!process.env.OPENROUTER_API_KEY;
 
+const FORCED_MODEL = process.env.TEST_MODEL || "";
+
 const MODEL_POOL = [
   "openai/gpt-4o-mini",
   "openai/gpt-4o",
@@ -24,6 +26,7 @@ const MODEL_POOL = [
 ];
 
 function pickRandomModel(): string {
+  if (FORCED_MODEL) return FORCED_MODEL;
   return MODEL_POOL[Math.floor(Math.random() * MODEL_POOL.length)];
 }
 
