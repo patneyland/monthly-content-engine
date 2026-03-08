@@ -13,59 +13,6 @@ interface OpenRouterResponse {
   };
 }
 
-function escapeControlCharsInStrings(json: string): string {
-  let result = "";
-  let inString = false;
-  let i = 0;
-  while (i < json.length) {
-    const ch = json[i];
-    const code = ch.charCodeAt(0);
-    if (inString) {
-      if (ch === "\\") {
-        result += ch;
-        i++;
-        if (i < json.length) {
-          result += json[i];
-        }
-      } else if (ch === '"') {
-        result += ch;
-        inString = false;
-      } else if (code < 0x20) {
-        switch (code) {
-          case 0x09: result += "\\t"; break;
-          case 0x0A: result += "\\n"; break;
-          case 0x0D: result += "\\r"; break;
-          default: result += " "; break;
-        }
-      } else {
-        result += ch;
-      }
-    } else {
-      if (ch === '"') {
-        inString = true;
-      }
-      result += ch;
-    }
-    i++;
-  }
-  return result;
-}
-
-function sanitizeJsonString(raw: string): string {
-  let cleaned = raw.trim();
-  const fenceMatch = cleaned.match(/```(?:json)?\s*([\s\S]*?)```/);
-  if (fenceMatch) {
-    cleaned = fenceMatch[1].trim();
-  }
-  try {
-    JSON.parse(cleaned);
-    return cleaned;
-  } catch {
-    cleaned = escapeControlCharsInStrings(cleaned);
-    return cleaned;
-  }
-}
-
 async function callOpenRouter(
   messages: { role: string; content: string }[],
   responseFormat: Record<string, unknown> | null = { type: "json_object" },
@@ -90,6 +37,7 @@ async function callOpenRouter(
   }
 
   let lastContent = "";
+  let lastError: Error | null = null;
 
   for (let attempt = 0; attempt <= maxRetries; attempt++) {
     const startTime = Date.now();
@@ -136,15 +84,12 @@ async function callOpenRouter(
       console.error("Failed to log LLM request:", logErr);
     }
 
-    const sanitized = sanitizeJsonString(content);
     try {
-      JSON.parse(sanitized);
-      return sanitized;
-    } catch {
+      JSON.parse(content);
+      return content;
+    } catch (err) {
+      lastError = err as Error;
       console.warn(`LLM returned non-JSON response (attempt ${attempt + 1}/${maxRetries + 1}): ${content.substring(0, 100)}...`);
-      if (attempt < maxRetries) {
-        continue;
-      }
     }
   }
 
@@ -291,7 +236,7 @@ export async function extractIdeas(
   };
 
   const raw = await callOpenRouter(messages, ideasSchema, prompts.ideaExtractionModel || "openai/gpt-4o-mini", "idea_extraction");
-  const parsed = JSON.parse(sanitizeJsonString(raw));
+  const parsed = JSON.parse(raw);
   return parsed.ideas || [];
 }
 
@@ -346,7 +291,7 @@ export async function generatePost(
   ];
 
   const raw = await callOpenRouter(messages, postSchema, prompts.postGenerationModel || "openai/gpt-4o-mini", "post_generation");
-  return JSON.parse(sanitizeJsonString(raw));
+  return JSON.parse(raw);
 }
 
 export async function regeneratePost(
@@ -378,7 +323,7 @@ export async function regeneratePost(
   ];
 
   const raw = await callOpenRouter(messages, postSchema, prompts.postRegenerationModel || "openai/gpt-4o-mini", "post_regeneration");
-  return JSON.parse(sanitizeJsonString(raw));
+  return JSON.parse(raw);
 }
 
 export async function editPost(
@@ -413,7 +358,7 @@ export async function editPost(
   console.log("[editPost] System prompt length:", systemPrompt.length, "| User message:", buildUserMessage(unresolvedVars).substring(0, 200));
   const raw = await callOpenRouter(messages, postSchema, prompts.editDraftModel || prompts.postRegenerationModel || "openai/gpt-4o-mini", "edit_draft");
   console.log("[editPost] LLM response length:", raw.length, "| First 200 chars:", raw.substring(0, 200));
-  return JSON.parse(sanitizeJsonString(raw));
+  return JSON.parse(raw);
 }
 
 export async function testLLMConnection(): Promise<{ success: boolean; message: string }> {
@@ -437,7 +382,7 @@ export async function testLLMConnection(): Promise<{ success: boolean; message: 
       },
     };
     const raw = await callOpenRouter(messages, testSchema, "openai/gpt-4o-mini", "test_connection");
-    JSON.parse(sanitizeJsonString(raw));
+    JSON.parse(raw);
     return { success: true, message: "OpenRouter connection successful." };
   } catch (err: any) {
     return { success: false, message: err.message || "Connection failed." };
