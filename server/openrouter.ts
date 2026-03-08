@@ -13,9 +13,19 @@ interface OpenRouterResponse {
   };
 }
 
+function sanitizeJsonString(raw: string): string {
+  let cleaned = raw.trim();
+  const fenceMatch = cleaned.match(/```(?:json)?\s*([\s\S]*?)```/);
+  if (fenceMatch) {
+    cleaned = fenceMatch[1].trim();
+  }
+  cleaned = cleaned.replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g, " ");
+  return cleaned;
+}
+
 async function callOpenRouter(
   messages: { role: string; content: string }[],
-  jsonMode = true,
+  responseFormat: Record<string, unknown> | null = { type: "json_object" },
   model = "openai/gpt-4o-mini",
   requestType = "unknown"
 ): Promise<string> {
@@ -31,8 +41,8 @@ async function callOpenRouter(
     max_tokens: 4000,
   };
 
-  if (jsonMode) {
-    body.response_format = { type: "json_object" };
+  if (responseFormat) {
+    body.response_format = responseFormat;
   }
 
   const startTime = Date.now();
@@ -172,7 +182,6 @@ function buildUserMessage(unresolvedVars: Record<string, string>): string {
     const label = VAR_LABELS[key] || key;
     parts.push(`${label}:\n${value}`);
   }
-  parts.push("Respond in json format.");
   return parts.join("\n\n");
 }
 
@@ -193,10 +202,60 @@ export async function extractIdeas(
     { role: "user", content: buildUserMessage(unresolvedVars) },
   ];
 
-  const raw = await callOpenRouter(messages, true, prompts.ideaExtractionModel || "openai/gpt-4o-mini", "idea_extraction");
-  const parsed = JSON.parse(raw);
+  const ideasSchema = {
+    type: "json_schema",
+    json_schema: {
+      name: "ideas_extraction",
+      strict: true,
+      schema: {
+        type: "object",
+        properties: {
+          ideas: {
+            type: "array",
+            items: {
+              type: "object",
+              properties: {
+                title: { type: "string", description: "Short idea title" },
+                description: { type: "string", description: "Brief idea description" },
+              },
+              required: ["title", "description"],
+              additionalProperties: false,
+            },
+            description: "List of extracted content ideas",
+          },
+        },
+        required: ["ideas"],
+        additionalProperties: false,
+      },
+    },
+  };
+
+  const raw = await callOpenRouter(messages, ideasSchema, prompts.ideaExtractionModel || "openai/gpt-4o-mini", "idea_extraction");
+  const parsed = JSON.parse(sanitizeJsonString(raw));
   return parsed.ideas || [];
 }
+
+const postSchema = {
+  type: "json_schema",
+  json_schema: {
+    name: "post_draft",
+    strict: true,
+    schema: {
+      type: "object",
+      properties: {
+        caption: { type: "string", description: "The post caption/body text" },
+        artworkHeading: { type: "string", description: "A short heading for artwork" },
+        designerNotes: {
+          type: "array",
+          items: { type: "string" },
+          description: "Notes for the designer",
+        },
+      },
+      required: ["caption", "artworkHeading", "designerNotes"],
+      additionalProperties: false,
+    },
+  },
+};
 
 export async function generatePost(
   ideaTitle: string,
@@ -226,8 +285,8 @@ export async function generatePost(
     { role: "user", content: buildUserMessage(unresolvedVars) },
   ];
 
-  const raw = await callOpenRouter(messages, true, prompts.postGenerationModel || "openai/gpt-4o-mini", "post_generation");
-  return JSON.parse(raw);
+  const raw = await callOpenRouter(messages, postSchema, prompts.postGenerationModel || "openai/gpt-4o-mini", "post_generation");
+  return JSON.parse(sanitizeJsonString(raw));
 }
 
 export async function regeneratePost(
@@ -258,8 +317,8 @@ export async function regeneratePost(
     { role: "user", content: buildUserMessage(unresolvedVars) },
   ];
 
-  const raw = await callOpenRouter(messages, true, prompts.postRegenerationModel || "openai/gpt-4o-mini", "post_regeneration");
-  return JSON.parse(raw);
+  const raw = await callOpenRouter(messages, postSchema, prompts.postRegenerationModel || "openai/gpt-4o-mini", "post_regeneration");
+  return JSON.parse(sanitizeJsonString(raw));
 }
 
 export async function editPost(
@@ -292,9 +351,9 @@ export async function editPost(
   ];
 
   console.log("[editPost] System prompt length:", systemPrompt.length, "| User message:", buildUserMessage(unresolvedVars).substring(0, 200));
-  const raw = await callOpenRouter(messages, true, prompts.editDraftModel || prompts.postRegenerationModel || "openai/gpt-4o-mini", "edit_draft");
+  const raw = await callOpenRouter(messages, postSchema, prompts.editDraftModel || prompts.postRegenerationModel || "openai/gpt-4o-mini", "edit_draft");
   console.log("[editPost] LLM response length:", raw.length, "| First 200 chars:", raw.substring(0, 200));
-  return JSON.parse(raw);
+  return JSON.parse(sanitizeJsonString(raw));
 }
 
 export async function testLLMConnection(): Promise<{ success: boolean; message: string }> {
@@ -302,8 +361,23 @@ export async function testLLMConnection(): Promise<{ success: boolean; message: 
     const messages = [
       { role: "user", content: "Reply with a short json object: {\"status\": \"connected\"}" },
     ];
-    const raw = await callOpenRouter(messages, true, "openai/gpt-4o-mini", "test_connection");
-    JSON.parse(raw);
+    const testSchema = {
+      type: "json_schema",
+      json_schema: {
+        name: "test_connection",
+        strict: true,
+        schema: {
+          type: "object",
+          properties: {
+            status: { type: "string", description: "Connection status" },
+          },
+          required: ["status"],
+          additionalProperties: false,
+        },
+      },
+    };
+    const raw = await callOpenRouter(messages, testSchema, "openai/gpt-4o-mini", "test_connection");
+    JSON.parse(sanitizeJsonString(raw));
     return { success: true, message: "OpenRouter connection successful." };
   } catch (err: any) {
     return { success: false, message: err.message || "Connection failed." };
