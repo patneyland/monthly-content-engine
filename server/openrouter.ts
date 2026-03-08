@@ -20,7 +20,22 @@ function sanitizeJsonString(raw: string): string {
     cleaned = fenceMatch[1].trim();
   }
   cleaned = cleaned.replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g, " ");
-  return cleaned;
+  try {
+    JSON.parse(cleaned);
+    return cleaned;
+  } catch {
+    cleaned = cleaned.replace(/"(?:[^"\\]|\\.)*"/g, (match) => {
+      return match.replace(/[\x00-\x1F]/g, (ch) => {
+        switch (ch.charCodeAt(0)) {
+          case 0x09: return "\\t";
+          case 0x0A: return "\\n";
+          case 0x0D: return "\\r";
+          default: return " ";
+        }
+      });
+    });
+    return cleaned;
+  }
 }
 
 async function callOpenRouter(
