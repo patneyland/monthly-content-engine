@@ -15,14 +15,50 @@ import type { BrandVoice, PromptTemplates } from "@shared/schema";
 
 const hasApiKey = !!process.env.OPENROUTER_API_KEY;
 
+const MODEL_POOL = [
+  "openai/gpt-4o-mini",
+  "openai/gpt-4o",
+  "google/gemini-2.0-flash-001",
+  "anthropic/claude-3.5-haiku",
+  "deepseek/deepseek-chat",
+];
+
+function pickRandomModel(): string {
+  return MODEL_POOL[Math.floor(Math.random() * MODEL_POOL.length)];
+}
+
+function randomizePromptModels(base: PromptTemplates): PromptTemplates {
+  const ideaExtractionModel = pickRandomModel();
+  const postGenerationModel = pickRandomModel();
+  const postRegenerationModel = pickRandomModel();
+  const editDraftModel = pickRandomModel();
+
+  console.log("[Test Models]", {
+    ideaExtractionModel,
+    postGenerationModel,
+    postRegenerationModel,
+    editDraftModel,
+  });
+
+  return {
+    ...base,
+    ideaExtractionModel,
+    postGenerationModel,
+    postRegenerationModel,
+    editDraftModel,
+  };
+}
+
 let brandVoiceData: BrandVoice;
 let prompts: PromptTemplates;
+let randomizedPrompts: PromptTemplates;
 
 beforeAll(async () => {
   await storage.seed();
   const brands = await storage.getAllBrands();
   brandVoiceData = brands[0];
   prompts = await storage.getPromptTemplates();
+  randomizedPrompts = randomizePromptModels(prompts);
 });
 
 describe("Brand Context Builders", () => {
@@ -72,7 +108,7 @@ describe.skipIf(!hasApiKey)("Idea Extraction (Real OpenRouter)", () => {
     `;
     const notes = "Focus on actionable takeaways. Target audience is early-stage founders.";
 
-    const ideas = await extractIdeas(sampleTranscript, notes, brandVoiceData, prompts);
+    const ideas = await extractIdeas(sampleTranscript, notes, brandVoiceData, randomizedPrompts);
 
     expect(Array.isArray(ideas)).toBe(true);
     expect(ideas.length).toBeGreaterThanOrEqual(3);
@@ -96,7 +132,7 @@ describe.skipIf(!hasApiKey)("Post Generation (Real OpenRouter)", () => {
       "Keep it under 1000 characters",
       "",
       brandVoiceData,
-      prompts
+      randomizedPrompts
     );
 
     expect(result).toHaveProperty("caption");
@@ -132,7 +168,7 @@ What's your take on work-life balance as a founder?`;
       "Make it more conversational and add a stronger hook",
       "",
       brandVoiceData,
-      prompts
+      randomizedPrompts
     );
 
     expect(result).toHaveProperty("caption");
@@ -165,7 +201,7 @@ What's one feature you shipped before it was "ready"?`;
       "Make the hook more provocative and shorten the overall length by 30%",
       "",
       brandVoiceData,
-      prompts
+      randomizedPrompts
     );
 
     expect(result).toHaveProperty("caption");
