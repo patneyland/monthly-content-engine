@@ -532,12 +532,29 @@ Return a JSON object with: "caption" (string), "artworkHeading" (short text for 
       if (!response.ok) throw new Error(`OpenRouter API error: ${response.status}`);
       const json = await response.json() as { data: any[] };
       const topProviders = ["openai", "anthropic", "google", "meta-llama", "deepseek", "mistralai", "x-ai", "cohere", "qwen"];
+      const excludePatterns = [
+        /audio/, /vision/, /-vl-/, /vl-/, /image/, /search/, /thinking/, /codex/,
+        /:exacto/, /:free/, /:extended/,
+        /deep-research/, /guard/, /embed/, /safeguard/,
+        /instruct/, /preview/, /beta/,
+        /coder/, /codestral/, /devstral/, /voxtral/, /pixtral/, /grok-code/,
+        /distill/, /terminus/, /speciale/, /-exp$/,
+        /gemma/, /mixtral/, /qwq/,
+        /\d{4}-\d{2}-\d{2}/,
+        /-\d{4}$/,
+        /gpt-3\.5/, /gpt-4-0314/, /gpt-oss/,
+        /command-r[^+]/, /command-r7b/,
+      ];
       const models = json.data
         .filter((m: any) => {
           const provider = m.id.split("/")[0];
           return topProviders.includes(provider);
         })
-        .filter((m: any) => !m.id.includes(":free") && !m.id.includes(":extended"))
+        .filter((m: any) => {
+          const params: string[] = m.supported_parameters || [];
+          return params.includes("response_format") || params.includes("structured_outputs");
+        })
+        .filter((m: any) => !excludePatterns.some((p) => p.test(m.id)))
         .map((m: any) => ({ id: m.id, name: m.name }))
         .sort((a: any, b: any) => a.name.localeCompare(b.name));
       cachedModels = { data: models, fetchedAt: Date.now() };
