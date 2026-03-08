@@ -70,7 +70,8 @@ async function callOpenRouter(
   messages: { role: string; content: string }[],
   responseFormat: Record<string, unknown> | null = { type: "json_object" },
   model = "openai/gpt-4o-mini",
-  requestType = "unknown"
+  requestType = "unknown",
+  maxRetries = 2
 ): Promise<string> {
   const apiKey = process.env.OPENROUTER_API_KEY;
   if (!apiKey) {
@@ -88,50 +89,66 @@ async function callOpenRouter(
     body.response_format = responseFormat;
   }
 
-  const startTime = Date.now();
+  let lastContent = "";
 
-  const res = await fetch(OPENROUTER_API_URL, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${apiKey}`,
-    },
-    body: JSON.stringify(body),
-  });
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    const startTime = Date.now();
 
-  const durationMs = Date.now() - startTime;
-
-  if (!res.ok) {
-    const errText = await res.text();
-    throw new Error(`OpenRouter API error (${res.status}): ${errText}`);
-  }
-
-  const data = await res.json() as OpenRouterResponse;
-  const content = data.choices[0].message.content;
-
-  const promptTokens = data.usage?.prompt_tokens || 0;
-  const completionTokens = data.usage?.completion_tokens || 0;
-  const totalTokens = data.usage?.total_tokens || 0;
-
-  const fullPrompt = messages.map(m => `[${m.role.toUpperCase()}]\n${m.content}`).join("\n\n---\n\n");
-
-  try {
-    await storage.createLlmLog({
-      requestType,
-      model,
-      promptMessage: fullPrompt,
-      responseMessage: content,
-      promptTokens,
-      completionTokens,
-      totalTokens,
-      cost: data.usage?.cost || 0,
-      durationMs,
+    const res = await fetch(OPENROUTER_API_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${apiKey}`,
+      },
+      body: JSON.stringify(body),
     });
-  } catch (logErr) {
-    console.error("Failed to log LLM request:", logErr);
+
+    const durationMs = Date.now() - startTime;
+
+    if (!res.ok) {
+      const errText = await res.text();
+      throw new Error(`OpenRouter API error (${res.status}): ${errText}`);
+    }
+
+    const data = await res.json() as OpenRouterResponse;
+    const content = data.choices[0].message.content;
+    lastContent = content;
+
+    const promptTokens = data.usage?.prompt_tokens || 0;
+    const completionTokens = data.usage?.completion_tokens || 0;
+    const totalTokens = data.usage?.total_tokens || 0;
+
+    const fullPrompt = messages.map(m => `[${m.role.toUpperCase()}]\n${m.content}`).join("\n\n---\n\n");
+
+    try {
+      await storage.createLlmLog({
+        requestType,
+        model,
+        promptMessage: fullPrompt,
+        responseMessage: content,
+        promptTokens,
+        completionTokens,
+        totalTokens,
+        cost: data.usage?.cost || 0,
+        durationMs,
+      });
+    } catch (logErr) {
+      console.error("Failed to log LLM request:", logErr);
+    }
+
+    const sanitized = sanitizeJsonString(content);
+    try {
+      JSON.parse(sanitized);
+      return sanitized;
+    } catch {
+      console.warn(`LLM returned non-JSON response (attempt ${attempt + 1}/${maxRetries + 1}): ${content.substring(0, 100)}...`);
+      if (attempt < maxRetries) {
+        continue;
+      }
+    }
   }
 
-  return content;
+  throw new Error(`LLM failed to return valid JSON after ${maxRetries + 1} attempts. Last response started with: "${lastContent.substring(0, 80)}..."`);
 }
 
 export function buildOverview(bv: BrandVoice): string {

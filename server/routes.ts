@@ -183,7 +183,11 @@ export async function registerRoutes(
       res.json({ intake, ideas: ideaRecords });
     } catch (err: any) {
       console.error("Extract ideas error:", err);
-      res.status(500).json({ message: err.message || "Failed to extract ideas" });
+      const isJsonError = err instanceof SyntaxError || (err.message && err.message.includes("valid JSON"));
+      const userMessage = isJsonError
+        ? "The AI returned an invalid response. Please try again."
+        : err.message || "Failed to extract ideas";
+      res.status(500).json({ message: userMessage });
     }
   });
 
@@ -223,7 +227,11 @@ export async function registerRoutes(
       res.json(results);
     } catch (err: any) {
       console.error("Generate posts error:", err);
-      res.status(500).json({ message: err.message || "Failed to generate posts" });
+      const isJsonError = err instanceof SyntaxError || (err.message && err.message.includes("valid JSON"));
+      const userMessage = isJsonError
+        ? "The AI returned an invalid response. Please try again."
+        : err.message || "Failed to generate posts";
+      res.status(500).json({ message: userMessage });
     }
   });
 
@@ -291,7 +299,11 @@ export async function registerRoutes(
       res.json(updated);
     } catch (err: any) {
       console.error("Regenerate error:", err);
-      res.status(500).json({ message: err.message || "Failed to regenerate" });
+      const isJsonError = err instanceof SyntaxError || (err.message && err.message.includes("valid JSON"));
+      const userMessage = isJsonError
+        ? "The AI returned an invalid response. Please try again."
+        : err.message || "Failed to regenerate";
+      res.status(500).json({ message: userMessage });
     }
   });
 
@@ -328,7 +340,11 @@ export async function registerRoutes(
       res.json(updated);
     } catch (err: any) {
       console.error("Edit draft error:", err);
-      res.status(500).json({ message: err.message || "Failed to edit draft" });
+      const isJsonError = err instanceof SyntaxError || (err.message && err.message.includes("valid JSON"));
+      const userMessage = isJsonError
+        ? "The AI returned an invalid response. Please try again."
+        : err.message || "Failed to edit draft";
+      res.status(500).json({ message: userMessage });
     }
   });
 
