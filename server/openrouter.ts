@@ -88,12 +88,30 @@ async function callOpenRouter(
       JSON.parse(content);
       return content;
     } catch (err) {
-      lastError = err as Error;
-      console.warn(`LLM returned non-JSON response (attempt ${attempt + 1}/${maxRetries + 1}): ${content.substring(0, 100)}...`);
+      const sanitized = sanitizeJsonString(content);
+      try {
+        JSON.parse(sanitized);
+        return sanitized;
+      } catch (_) {
+        lastError = err as Error;
+        console.warn(`LLM returned non-JSON response (attempt ${attempt + 1}/${maxRetries + 1}): ${content.substring(0, 100)}...`);
+      }
     }
   }
 
   throw new Error(`LLM failed to return valid JSON after ${maxRetries + 1} attempts. Last response started with: "${lastContent.substring(0, 80)}..."`);
+}
+
+function sanitizeJsonString(raw: string): string {
+  let s = raw.trim();
+  s = s.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
+  s = s.replace(/"(?:[^"\\]|\\.)*"/g, (match) => {
+    return match
+      .replace(/(?<!\\)\n/g, "\\n")
+      .replace(/(?<!\\)\r/g, "\\r")
+      .replace(/(?<!\\)\t/g, "\\t");
+  });
+  return s;
 }
 
 export function buildOverview(bv: BrandVoice): string {
