@@ -159,6 +159,8 @@ export default function Ideas() {
     },
   });
 
+  const [generatingSingleId, setGeneratingSingleId] = useState<number | null>(null);
+
   const generateMutation = useMutation({
     mutationFn: async (ideaIds: number[]) => {
       const res = await apiRequest("POST", "/api/generate-posts", { ideaIds, brandVoiceId: activeBrandId });
@@ -173,6 +175,27 @@ export default function Ideas() {
       setLocation("/posts");
     },
     onError: (err: Error) => {
+      toast({ title: "Error", description: err.message, variant: "destructive" });
+    },
+  });
+
+  const generateSingleMutation = useMutation({
+    mutationFn: async (ideaId: number) => {
+      setGeneratingSingleId(ideaId);
+      const res = await apiRequest("POST", "/api/generate-posts", { ideaIds: [ideaId], brandVoiceId: activeBrandId });
+      return res.json();
+    },
+    onSuccess: (data) => {
+      setGeneratingSingleId(null);
+      qc.invalidateQueries({ queryKey: ["/api/posts"] });
+      toast({
+        title: "Post Generated",
+        description: `Successfully generated 1 draft.`,
+      });
+      setLocation("/posts");
+    },
+    onError: (err: Error) => {
+      setGeneratingSingleId(null);
       toast({ title: "Error", description: err.message, variant: "destructive" });
     },
   });
@@ -386,6 +409,26 @@ export default function Ideas() {
                         <ChevronDown className="absolute right-2.5 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none" />
                       </div>
                     )}
+                    <Button
+                      data-testid={`button-generate-single-${idea.id}`}
+                      size="sm"
+                      variant="outline"
+                      onClick={(e) => { e.stopPropagation(); generateSingleMutation.mutate(idea.id); }}
+                      disabled={generateSingleMutation.isPending || generateMutation.isPending}
+                      className="w-full"
+                    >
+                      {generatingSingleId === idea.id ? (
+                        <>
+                          <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" />
+                          Generating...
+                        </>
+                      ) : (
+                        <>
+                          <Sparkles className="mr-2 h-3.5 w-3.5" />
+                          Generate Post
+                        </>
+                      )}
+                    </Button>
                   </CardContent>
                 </Card>
               ))}
