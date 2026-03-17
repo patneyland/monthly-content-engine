@@ -138,9 +138,19 @@ export default function Layout({ children, fullWidth }: { children: React.ReactN
                 brandMenuOpen && "bg-sidebar-accent/50"
               )}
             >
-              <div className="size-8 rounded-md bg-sidebar-primary/10 border border-sidebar-primary/20 flex items-center justify-center text-xs font-bold text-sidebar-primary shrink-0">
-                {activeBrand ? getInitials(activeBrand.name) : <Building2 className="size-4" />}
-              </div>
+              {activeBrand?.logoUrl ? (
+                <div className="size-8 rounded-md bg-sidebar-primary/10 border border-sidebar-primary/20 flex items-center justify-center overflow-hidden shrink-0">
+                  <img
+                    src={activeBrand.logoUrl}
+                    alt={activeBrand.name}
+                    className="size-full object-contain"
+                  />
+                </div>
+              ) : (
+                <div className="size-8 rounded-md bg-sidebar-primary/10 border border-sidebar-primary/20 flex items-center justify-center text-xs font-bold text-sidebar-primary shrink-0">
+                  {activeBrand ? getInitials(activeBrand.name) : <Building2 className="size-4" />}
+                </div>
+              )}
               <div className="flex flex-col items-start min-w-0 flex-1">
                 <span className="text-xs text-sidebar-foreground/50 leading-none">Active Brand</span>
                 <span className="text-sm font-medium text-sidebar-foreground truncate w-full text-left">
@@ -172,9 +182,19 @@ export default function Layout({ children, fullWidth }: { children: React.ReactN
                           : "hover:bg-muted text-foreground"
                       )}
                     >
-                      <div className="size-6 rounded-md bg-primary/10 border border-primary/20 flex items-center justify-center text-[10px] font-bold text-primary shrink-0">
-                        {getInitials(brand.name)}
-                      </div>
+                      {brand.logoUrl ? (
+                        <div className="size-6 rounded-md bg-primary/10 border border-primary/20 flex items-center justify-center overflow-hidden shrink-0">
+                          <img
+                            src={brand.logoUrl}
+                            alt={brand.name}
+                            className="size-full object-contain"
+                          />
+                        </div>
+                      ) : (
+                        <div className="size-6 rounded-md bg-primary/10 border border-primary/20 flex items-center justify-center text-[10px] font-bold text-primary shrink-0">
+                          {getInitials(brand.name)}
+                        </div>
+                      )}
                       <span className="truncate flex-1">{brand.name}</span>
                       {brand.id === activeBrandId && <Check className="size-3.5 text-primary shrink-0" />}
                       {brands.length > 1 && (
