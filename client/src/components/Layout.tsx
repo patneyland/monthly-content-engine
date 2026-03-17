@@ -45,6 +45,19 @@ export default function Layout({ children, fullWidth }: { children: React.ReactN
       .slice(0, 2);
   };
 
+  const isColorLight = (hex: string | undefined | null): boolean => {
+    if (!hex) return false;
+    const cleaned = hex.replace("#", "");
+    if (cleaned.length < 6) return false;
+    const r = parseInt(cleaned.substring(0, 2), 16);
+    const g = parseInt(cleaned.substring(2, 4), 16);
+    const b = parseInt(cleaned.substring(4, 6), 16);
+    const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+    return luminance > 0.6;
+  };
+
+  const headerTextColor = isColorLight(activeBrand?.primaryColor) ? "text-black" : "text-white";
+
   const handleCreateBrand = async () => {
     if (!newBrandName.trim()) return;
     try {
@@ -95,11 +108,11 @@ export default function Layout({ children, fullWidth }: { children: React.ReactN
               />
             </div>
           ) : (
-            <div className="size-8 rounded-lg bg-white/20 flex items-center justify-center text-white font-bold text-lg shrink-0">
+            <div className={cn("size-8 rounded-lg bg-white/20 flex items-center justify-center font-bold text-lg shrink-0", headerTextColor)}>
               {activeBrand ? getInitials(activeBrand.name) : "M"}
             </div>
           )}
-          <span className="font-semibold tracking-tight text-lg truncate text-white">
+          <span className={cn("font-semibold tracking-tight text-lg truncate", headerTextColor)}>
             {activeBrand?.name || "Monthly.Content"}
           </span>
         </div>
