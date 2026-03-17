@@ -33,8 +33,9 @@ export default function Layout({ children, fullWidth }: { children: React.ReactN
     { href: "/ideas", label: "Ideas", icon: Lightbulb },
     { href: "/posts", label: "Posts", icon: PenTool },
     { href: "/brand-voice", label: "Brand Voice", icon: Megaphone },
-    { href: "/settings", label: "Settings", icon: Settings },
   ];
+
+  const settingsItem = { href: "/settings", label: "Settings", icon: Settings };
 
   const getInitials = (name: string) => {
     return name
@@ -139,6 +140,26 @@ export default function Layout({ children, fullWidth }: { children: React.ReactN
             );
           })}
         </nav>
+
+        <div className="px-4 pb-2">
+          <div className="border-t border-sidebar-border pt-2 mb-2">
+            <Link href={settingsItem.href}>
+              <div
+                data-testid="nav-settings"
+                className={cn(
+                  "flex items-center gap-3 px-3 py-2.5 rounded-md text-sm font-medium transition-all duration-200 cursor-pointer group",
+                  location === settingsItem.href
+                    ? "bg-sidebar-accent text-sidebar-accent-foreground shadow-sm"
+                    : "text-sidebar-foreground/70 hover:bg-sidebar-accent/50 hover:text-sidebar-foreground"
+                )}
+              >
+                <settingsItem.icon className={cn("size-4 transition-colors", location === settingsItem.href ? "text-sidebar-primary" : "text-sidebar-foreground/50 group-hover:text-sidebar-foreground")} />
+                {settingsItem.label}
+                {location === settingsItem.href && <ChevronRight className="ml-auto size-3 opacity-50" />}
+              </div>
+            </Link>
+          </div>
+        </div>
 
         <div className="px-4 pb-4">
           <div className="relative">
