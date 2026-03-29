@@ -1,0 +1,8 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "vurXCHId1ryMGZP8ocxwy"
+uri = "file://production_database_export.json"
+type = "unspecified"
+title = "Production Database Export (All Tables)"
