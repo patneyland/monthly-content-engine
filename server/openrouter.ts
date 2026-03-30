@@ -272,14 +272,49 @@ const postSchema = {
       type: "object",
       properties: {
         caption: { type: "string", description: "The post caption/body text" },
-        artworkHeading: { type: "string", description: "A short heading for artwork" },
-        designerNotes: {
+        artworkOptions: {
           type: "array",
-          items: { type: "string" },
-          description: "Notes for the designer",
+          items: {
+            type: "object",
+            properties: {
+              heading: { type: "string", description: "A short punchy H1 headline for artwork" },
+              subtitle: { type: "string", description: "A brief subtitle or tagline below the heading" },
+            },
+            required: ["heading", "subtitle"],
+            additionalProperties: false,
+          },
+          description: "5-10 different artwork heading and subtitle options",
         },
       },
-      required: ["caption", "artworkHeading", "designerNotes"],
+      required: ["caption", "artworkOptions"],
+      additionalProperties: false,
+    },
+  },
+};
+
+const carouselSchema = {
+  type: "json_schema",
+  json_schema: {
+    name: "carousel_slides",
+    strict: true,
+    schema: {
+      type: "object",
+      properties: {
+        slides: {
+          type: "array",
+          items: {
+            type: "object",
+            properties: {
+              heading: { type: "string", description: "Slide heading text" },
+              body: { type: "string", description: "Slide body text (1-3 sentences)" },
+            },
+            required: ["heading", "body"],
+            additionalProperties: false,
+          },
+          description: "Carousel slide text content (typically 5-10 slides)",
+        },
+      },
+      required: ["slides"],
       additionalProperties: false,
     },
   },
@@ -294,8 +329,7 @@ export async function generatePost(
   prompts: PromptTemplates
 ): Promise<{
   caption: string;
-  artworkHeading: string;
-  designerNotes: string[];
+  artworkOptions: { heading: string; subtitle: string }[];
 }> {
   const styleInfo = style
     ? (brandVoiceData.postStyles as { name: string; description: string }[]).find((s) => s.name === style)
@@ -326,8 +360,7 @@ export async function regeneratePost(
   prompts: PromptTemplates
 ): Promise<{
   caption: string;
-  artworkHeading: string;
-  designerNotes: string[];
+  artworkOptions: { heading: string; subtitle: string }[];
 }> {
   const styleInfo = style
     ? (brandVoiceData.postStyles as { name: string; description: string }[]).find((s) => s.name === style)
@@ -358,8 +391,7 @@ export async function editPost(
   prompts: PromptTemplates
 ): Promise<{
   caption: string;
-  artworkHeading: string;
-  designerNotes: string[];
+  artworkOptions: { heading: string; subtitle: string }[];
 }> {
   const styleInfo = style
     ? (brandVoiceData.postStyles as { name: string; description: string }[]).find((s) => s.name === style)
@@ -382,6 +414,47 @@ export async function editPost(
   const raw = await callOpenRouter(messages, postSchema, prompts.editDraftModel || prompts.postRegenerationModel || "openai/gpt-4o-mini", "edit_draft");
   console.log("[editPost] LLM response length:", raw.length, "| First 200 chars:", raw.substring(0, 200));
   return JSON.parse(raw);
+}
+
+export async function generateCarouselSlides(
+  caption: string,
+  ideaTitle: string,
+  style: string,
+  brandVoiceData: BrandVoice,
+  prompts: PromptTemplates
+): Promise<{ heading: string; body: string }[]> {
+  const styleInfo = style
+    ? (brandVoiceData.postStyles as { name: string; description: string }[]).find((s) => s.name === style)
+    : null;
+
+  const systemPrompt = `You are a LinkedIn carousel content creator. Generate slide text for a LinkedIn carousel post.
+
+${buildBrandContext(brandVoiceData)}
+
+${styleInfo ? `POST TYPE: ${styleInfo.name}\n${styleInfo.description}` : ""}
+
+The carousel should break down the post's key message into 5-10 individual slides, each with a punchy heading and a short body (1-3 sentences).
+
+Slide 1 should be a strong hook/title slide.
+The last slide should be a CTA or summary.
+Each slide should be concise enough to fit on a single carousel card.
+
+POST CAPTION:
+${caption}
+
+IDEA TITLE: ${ideaTitle}
+
+Return a JSON object with a "slides" array of objects, each with "heading" and "body".`;
+
+  const messages = [
+    { role: "system", content: systemPrompt },
+    { role: "user", content: "Generate the carousel slide text based on the post above." },
+  ];
+
+  const model = prompts.postGenerationModel || "openai/gpt-4o-mini";
+  const raw = await callOpenRouter(messages, carouselSchema, model, "carousel_generation");
+  const parsed = JSON.parse(raw);
+  return parsed.slides || [];
 }
 
 export async function testLLMConnection(): Promise<{ success: boolean; message: string }> {

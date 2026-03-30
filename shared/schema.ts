@@ -50,8 +50,8 @@ export const postDrafts = pgTable("post_drafts", {
   title: text("title").notNull(),
   caption: text("caption").notNull().default(""),
   instructions: text("instructions").notNull().default(""),
-  artworkHeading: text("artwork_heading").notNull().default(""),
-  designerNotes: jsonb("designer_notes").notNull().default(sql`'[]'::jsonb`).$type<string[]>(),
+  artworkOptions: jsonb("artwork_options").notNull().default(sql`'[]'::jsonb`).$type<{ heading: string; subtitle: string }[]>(),
+  carouselSlides: jsonb("carousel_slides").notNull().default(sql`'[]'::jsonb`).$type<{ heading: string; body: string }[]>(),
   loomlyPostId: text("loomly_post_id"),
   loomlyUrl: text("loomly_url"),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
@@ -134,8 +134,8 @@ export const insertPostDraftSchema = z.object({
   title: z.string(),
   caption: z.string().optional().default(""),
   instructions: z.string().optional().default(""),
-  artworkHeading: z.string().optional().default(""),
-  designerNotes: z.array(z.string()).optional().default([]),
+  artworkOptions: z.array(z.object({ heading: z.string(), subtitle: z.string() })).optional().default([]),
+  carouselSlides: z.array(z.object({ heading: z.string(), body: z.string() })).optional().default([]),
 });
 
 export const insertIntegrationSettingsSchema = z.object({

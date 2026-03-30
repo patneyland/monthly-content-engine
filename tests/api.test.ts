@@ -231,8 +231,7 @@ describe("Storage: Post Drafts CRUD", () => {
       title: "Test Draft Title",
       caption: "This is a test caption for the post.",
       instructions: "Test instructions",
-      artworkHeading: "Test Heading",
-      designerNotes: ["Note 1", "Note 2"],
+      artworkOptions: [{ heading: "Test Heading", subtitle: "Test subtitle" }],
       status: "DRAFT",
       style: "Educational Post",
     });

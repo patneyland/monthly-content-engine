@@ -150,14 +150,11 @@ describe.skipIf(!hasApiKey).concurrent("Post Generation — Multi-Model", () => 
       );
 
       expect(result).toHaveProperty("caption");
-      expect(result).toHaveProperty("artworkHeading");
-      expect(result).toHaveProperty("designerNotes");
+      expect(result).toHaveProperty("artworkOptions");
       expect(typeof result.caption).toBe("string");
       expect(result.caption.length).toBeGreaterThan(20);
-      expect(typeof result.artworkHeading).toBe("string");
-      expect(result.artworkHeading.length).toBeGreaterThan(0);
-      expect(Array.isArray(result.designerNotes)).toBe(true);
-      expect(result.designerNotes.length).toBeGreaterThanOrEqual(1);
+      expect(Array.isArray(result.artworkOptions)).toBe(true);
+      expect(result.artworkOptions.length).toBeGreaterThanOrEqual(1);
     });
   }
 });
@@ -191,8 +188,7 @@ What's your take on work-life balance as a founder?`;
       );
 
       expect(result).toHaveProperty("caption");
-      expect(result).toHaveProperty("artworkHeading");
-      expect(result).toHaveProperty("designerNotes");
+      expect(result).toHaveProperty("artworkOptions");
       expect(typeof result.caption).toBe("string");
       expect(result.caption.length).toBeGreaterThan(20);
       expect(result.caption).not.toBe(currentCaption);
@@ -229,8 +225,7 @@ What's one feature you shipped before it was "ready"?`;
       );
 
       expect(result).toHaveProperty("caption");
-      expect(result).toHaveProperty("artworkHeading");
-      expect(result).toHaveProperty("designerNotes");
+      expect(result).toHaveProperty("artworkOptions");
       expect(typeof result.caption).toBe("string");
       expect(result.caption.length).toBeGreaterThan(20);
       expect(result.caption).not.toBe(currentCaption);

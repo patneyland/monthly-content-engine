@@ -1,7 +1,6 @@
 import Layout from "@/components/Layout";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
@@ -16,7 +15,10 @@ import {
   Loader2,
   Inbox,
   Trash2,
-  Pencil
+  Pencil,
+  Layers,
+  Copy,
+  Check
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
@@ -85,8 +87,8 @@ export default function Posts() {
     caption: string;
     instructions: string;
     style: string;
-    artworkHeading: string;
-  }>({ caption: "", instructions: "", style: "", artworkHeading: "" });
+  }>({ caption: "", instructions: "", style: "" });
+  const [copiedIndex, setCopiedIndex] = useState<number | null>(null);
 
   const selectedPost = posts.find(p => p.id === selectedPostId);
 
@@ -104,7 +106,6 @@ export default function Posts() {
         caption: selectedPost.caption,
         instructions: selectedPost.instructions,
         style: selectedPost.style,
-        artworkHeading: selectedPost.artworkHeading,
       });
     }
   }, [selectedPost?.id]);
@@ -170,7 +171,6 @@ export default function Posts() {
           caption: data.caption,
           instructions: editState.instructions,
           style: editState.style,
-          artworkHeading: data.artworkHeading,
         });
       }
       toast({ title: "Regenerated", description: "A new draft has been generated." });
@@ -199,7 +199,6 @@ export default function Posts() {
           caption: data.caption,
           instructions: editState.instructions,
           style: editState.style,
-          artworkHeading: data.artworkHeading,
         });
       }
       setEditDraftText("");
@@ -209,6 +208,28 @@ export default function Posts() {
       toast({ title: "Error", description: err.message, variant: "destructive" });
     },
   });
+
+  const carouselMutation = useMutation({
+    mutationFn: async () => {
+      if (!selectedPostId) throw new Error("Please select a post first.");
+      await saveMutation.mutateAsync();
+      const res = await apiRequest("POST", `/api/posts/${selectedPostId}/carousel`, { brandVoiceId: activeBrandId });
+      return res.json();
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["/api/posts"] });
+      toast({ title: "Carousel Generated", description: "Carousel slide text has been generated." });
+    },
+    onError: (err: Error) => {
+      toast({ title: "Error", description: err.message, variant: "destructive" });
+    },
+  });
+
+  const handleCopyHeading = (text: string, index: number) => {
+    navigator.clipboard.writeText(text);
+    setCopiedIndex(index);
+    setTimeout(() => setCopiedIndex(null), 2000);
+  };
 
   if (isLoading) {
     return (
@@ -348,6 +369,57 @@ export default function Posts() {
                     </div>
                   </div>
 
+                  {(selectedPost.artworkOptions as { heading: string; subtitle: string }[])?.length > 0 && (
+                    <div className="space-y-3">
+                      <label className="text-sm font-medium text-muted-foreground uppercase tracking-wider flex items-center gap-2">
+                        <ImageIcon className="size-3" /> Artwork Text Options
+                      </label>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        {(selectedPost.artworkOptions as { heading: string; subtitle: string }[]).map((opt, i) => (
+                          <div
+                            key={i}
+                            data-testid={`tile-artwork-option-${i}`}
+                            className="group relative bg-card border rounded-lg p-4 hover:border-primary/50 hover:shadow-sm transition-all"
+                          >
+                            <button
+                              data-testid={`button-copy-artwork-${i}`}
+                              className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded hover:bg-muted"
+                              onClick={() => handleCopyHeading(`${opt.heading}\n${opt.subtitle}`, i)}
+                            >
+                              {copiedIndex === i ? <Check className="size-3 text-green-500" /> : <Copy className="size-3 text-muted-foreground" />}
+                            </button>
+                            <div className="font-semibold text-sm leading-tight">{opt.heading}</div>
+                            <div className="text-xs text-muted-foreground mt-1">{opt.subtitle}</div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {(selectedPost.carouselSlides as { heading: string; body: string }[])?.length > 0 && (
+                    <div className="space-y-3">
+                      <label className="text-sm font-medium text-muted-foreground uppercase tracking-wider flex items-center gap-2">
+                        <Layers className="size-3" /> Carousel Slides
+                      </label>
+                      <div className="space-y-2">
+                        {(selectedPost.carouselSlides as { heading: string; body: string }[]).map((slide, i) => (
+                          <div
+                            key={i}
+                            data-testid={`tile-carousel-slide-${i}`}
+                            className="bg-card border rounded-lg p-4 flex gap-3 items-start"
+                          >
+                            <div className="bg-primary/10 text-primary font-semibold text-xs rounded-full size-6 flex items-center justify-center shrink-0 mt-0.5">
+                              {i + 1}
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <div className="font-semibold text-sm leading-tight">{slide.heading}</div>
+                              <div className="text-xs text-muted-foreground mt-1 leading-relaxed">{slide.body}</div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
 
                 <div className="w-72 bg-muted/5 p-6 space-y-6 overflow-y-auto shrink-0">
@@ -370,32 +442,6 @@ export default function Posts() {
                         ))}
                       </SelectContent>
                     </Select>
-                  </div>
-
-                  <div className="space-y-3">
-                    <label className="text-sm font-medium text-muted-foreground uppercase tracking-wider flex items-center gap-2">
-                      <ImageIcon className="size-3" /> Artwork Direction
-                    </label>
-                    <div className="bg-card border rounded-md p-4 space-y-3 shadow-sm">
-                      <div>
-                        <span className="text-xs text-muted-foreground block mb-1">Headline Text</span>
-                        <Input
-                          data-testid="input-artwork-heading"
-                          value={editState.artworkHeading}
-                          onChange={(e) => setEditState({ ...editState, artworkHeading: e.target.value })}
-                          className="h-8 text-sm font-medium"
-                        />
-                      </div>
-                      <Separator />
-                      <div>
-                        <span className="text-xs text-muted-foreground block mb-1">Designer Notes</span>
-                        <ul className="text-xs space-y-1 list-disc pl-4 text-muted-foreground">
-                          {(selectedPost.designerNotes as string[]).map((note, i) => (
-                            <li key={i}>{note}</li>
-                          ))}
-                        </ul>
-                      </div>
-                    </div>
                   </div>
                   
                   <div className="pt-4 space-y-2">
@@ -434,6 +480,21 @@ export default function Posts() {
                          <RefreshCw className="size-3 mr-2" />
                        )}
                        Regenerate Draft
+                     </Button>
+                     <Separator className="my-2" />
+                     <Button
+                       data-testid="button-generate-carousel"
+                       variant="outline"
+                       className="w-full text-xs h-9 border-dashed text-muted-foreground hover:text-foreground"
+                       onClick={() => carouselMutation.mutate()}
+                       disabled={carouselMutation.isPending || !editState.caption.trim()}
+                     >
+                       {carouselMutation.isPending ? (
+                         <Loader2 className="size-3 mr-2 animate-spin" />
+                       ) : (
+                         <Layers className="size-3 mr-2" />
+                       )}
+                       Generate Carousel Text
                      </Button>
                   </div>
                 </div>

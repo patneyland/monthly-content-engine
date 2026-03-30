@@ -9,7 +9,7 @@ import {
   insertIntegrationSettingsSchema,
   insertPromptTemplatesSchema,
 } from "@shared/schema";
-import { extractIdeas, generatePost, regeneratePost, editPost, testLLMConnection, buildBrandContext } from "./openrouter";
+import { extractIdeas, generatePost, regeneratePost, editPost, generateCarouselSlides, testLLMConnection, buildBrandContext } from "./openrouter";
 import { z } from "zod";
 
 function formatCreatedAtMonth(date: Date): string {
@@ -215,8 +215,7 @@ export async function registerRoutes(
           title: idea.title,
           caption: generated.caption,
           instructions: idea.description,
-          artworkHeading: generated.artworkHeading,
-          designerNotes: generated.designerNotes,
+          artworkOptions: generated.artworkOptions,
           status: "DRAFT",
           style: idea.postStyle || "",
         });
@@ -291,8 +290,8 @@ export async function registerRoutes(
 
       const updated = await storage.updatePostDraft(id, {
         caption: generated.caption,
-        artworkHeading: generated.artworkHeading,
-        designerNotes: generated.designerNotes,
+        artworkOptions: generated.artworkOptions,
+        carouselSlides: [],
         status: "DRAFT",
       });
 
@@ -332,8 +331,8 @@ export async function registerRoutes(
 
       const updated = await storage.updatePostDraft(id, {
         caption: generated.caption,
-        artworkHeading: generated.artworkHeading,
-        designerNotes: generated.designerNotes,
+        artworkOptions: generated.artworkOptions,
+        carouselSlides: [],
         status: "DRAFT",
       });
 
@@ -344,6 +343,38 @@ export async function registerRoutes(
       const userMessage = isJsonError
         ? "The AI returned an invalid response. Please try again."
         : err.message || "Failed to edit draft";
+      res.status(500).json({ message: userMessage });
+    }
+  });
+
+  // ── Generate Carousel Slides (LLM) ──
+  app.post("/api/posts/:id/carousel", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const { brandVoiceId } = req.body;
+      const draft = await storage.getPostDraft(id);
+      if (!draft) return res.status(404).json({ message: "Post not found" });
+      if (!draft.caption) return res.status(400).json({ message: "Caption is required to generate carousel slides" });
+
+      const bv = brandVoiceId ? await storage.getBrandVoice(brandVoiceId) : (await storage.getAllBrands())[0];
+      if (!bv) return res.status(404).json({ message: "Brand not found" });
+      const prompts = await storage.getPromptTemplates();
+      const slides = await generateCarouselSlides(
+        draft.caption,
+        draft.title,
+        draft.style,
+        bv,
+        prompts
+      );
+
+      const updated = await storage.updatePostDraft(id, { carouselSlides: slides });
+      res.json(updated);
+    } catch (err: any) {
+      console.error("Carousel generation error:", err);
+      const isJsonError = err instanceof SyntaxError || (err.message && err.message.includes("valid JSON"));
+      const userMessage = isJsonError
+        ? "The AI returned an invalid response. Please try again."
+        : err.message || "Failed to generate carousel slides";
       res.status(500).json({ message: userMessage });
     }
   });
@@ -365,8 +396,6 @@ export async function registerRoutes(
 
       const payload = {
         caption: draft.caption,
-        artworkHeading: draft.artworkHeading,
-        designerNotes: draft.designerNotes,
         source: "Monthly Content Engine",
         ideaTitle: draft.title,
         style: draft.style,
@@ -481,7 +510,7 @@ Rules:
 - End with a light CTA question where appropriate
 - Style must be consistent with the example posts (mimic cadence + tone)
 
-Return a JSON object with: "caption" (string), "artworkHeading" (short text for image overlay), "designerNotes" (array of 2-3 design direction bullets).`,
+Return a JSON object with: "caption" (string), "artworkOptions" (array of 5-10 objects, each with "heading" (short punchy H1) and "subtitle" (brief tagline)).`,
       postRegenerationPrompt: `You are a LinkedIn ghostwriter. Rewrite and improve the following post draft.
 
 {{BRAND_CONTEXT}}
@@ -497,7 +526,7 @@ ADDITIONAL INSTRUCTIONS: {{INSTRUCTIONS}}
 
 Goals: Improve clarity, reduce AI-ness, keep brand voice. Make it sound more human and authentic.
 
-Return a JSON object with: "caption" (string), "artworkHeading" (short text for image overlay), "designerNotes" (array of 2-3 design direction bullets).`,
+Return a JSON object with: "caption" (string), "artworkOptions" (array of 5-10 objects, each with "heading" (short punchy H1) and "subtitle" (brief tagline)).`,
       editDraftPrompt: `You are a LinkedIn ghostwriter. Edit the following post draft according to the user's instructions.
 
 {{BRAND_CONTEXT}}
@@ -514,7 +543,7 @@ The user wants to make the following changes:
 
 Goals: Apply the user's requested changes while maintaining brand voice and quality. Keep the overall structure unless the user asks to change it.
 
-Return a JSON object with: "caption" (string), "artworkHeading" (short text for image overlay), "designerNotes" (array of 2-3 design direction bullets).`,
+Return a JSON object with: "caption" (string), "artworkOptions" (array of 5-10 objects, each with "heading" (short punchy H1) and "subtitle" (brief tagline)).`,
     });
     res.json(prompts);
   });

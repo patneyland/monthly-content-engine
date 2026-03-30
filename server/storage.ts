@@ -382,7 +382,7 @@ Rules:
 - End with a light CTA question where appropriate
 - Style must be consistent with the example posts (mimic cadence + tone)
 
-Return a JSON object with: "caption" (string), "artworkHeading" (short text for image overlay), "designerNotes" (array of 2-3 design direction bullets).`,
+Return a JSON object with: "caption" (string), "artworkOptions" (array of 5-10 objects, each with "heading" (short punchy H1) and "subtitle" (brief tagline)).`,
         postRegenerationPrompt: `You are a LinkedIn ghostwriter. Rewrite and improve the following post draft.
 
 {{BRAND_CONTEXT}}
@@ -398,7 +398,7 @@ ADDITIONAL INSTRUCTIONS: {{INSTRUCTIONS}}
 
 Goals: Improve clarity, reduce AI-ness, keep brand voice. Make it sound more human and authentic.
 
-Return a JSON object with: "caption" (string), "artworkHeading" (short text for image overlay), "designerNotes" (array of 2-3 design direction bullets).`,
+Return a JSON object with: "caption" (string), "artworkOptions" (array of 5-10 objects, each with "heading" (short punchy H1) and "subtitle" (brief tagline)).`,
         editDraftPrompt: `You are a LinkedIn ghostwriter. Edit the following post draft according to the user's instructions.
 
 {{BRAND_CONTEXT}}
@@ -415,7 +415,7 @@ The user wants to make the following changes:
 
 Goals: Apply the user's requested changes while maintaining brand voice and quality. Keep the overall structure unless the user asks to change it.
 
-Return a JSON object with: "caption" (string), "artworkHeading" (short text for image overlay), "designerNotes" (array of 2-3 design direction bullets).`,
+Return a JSON object with: "caption" (string), "artworkOptions" (array of 5-10 objects, each with "heading" (short punchy H1) and "subtitle" (brief tagline)).`,
       });
     }
   }
