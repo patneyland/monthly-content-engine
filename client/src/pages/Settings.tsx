@@ -29,6 +29,8 @@ export default function Settings() {
 
   const [settingsForm, setSettingsForm] = useState({
     bufferAccessToken: "",
+    bufferOrganizationId: "",
+    bufferChannelId: "",
   });
 
   const { data: availableModels = [] } = useQuery<{ id: string; name: string }[]>({
@@ -75,6 +77,8 @@ export default function Settings() {
     if (settings) {
       setSettingsForm({
         bufferAccessToken: settings.bufferAccessToken || "",
+        bufferOrganizationId: settings.bufferOrganizationId || "",
+        bufferChannelId: settings.bufferChannelId || "",
       });
     }
   }, [settings]);
@@ -500,32 +504,11 @@ export default function Settings() {
           </DialogContent>
         </Dialog>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>Buffer Integration</CardTitle>
-            <CardDescription>Connect to Buffer to publish drafts directly. Provide your Buffer access token below.</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="space-y-2">
-              <Label>Buffer Access Token</Label>
-              <Input
-                data-testid="input-buffer-token"
-                type="password"
-                placeholder="Your Buffer access token..."
-                value={settingsForm.bufferAccessToken}
-                onChange={(e) => setSettingsForm({ ...settingsForm, bufferAccessToken: e.target.value })}
-              />
-            </div>
-            <Button
-              data-testid="button-save-settings"
-              onClick={() => saveSettingsMutation.mutate()}
-              disabled={saveSettingsMutation.isPending}
-            >
-              {saveSettingsMutation.isPending ? <Loader2 className="size-4 mr-2 animate-spin" /> : <Save className="size-4 mr-2" />}
-              Save Configuration
-            </Button>
-          </CardContent>
-        </Card>
+        <BufferIntegrationCard
+          settingsForm={settingsForm}
+          setSettingsForm={setSettingsForm}
+          saveSettingsMutation={saveSettingsMutation}
+        />
 
         <Card>
           <CardHeader>
@@ -707,5 +690,171 @@ export default function Settings() {
         </Dialog>
       </div>
     </Layout>
+  );
+}
+
+function BufferIntegrationCard({
+  settingsForm,
+  setSettingsForm,
+  saveSettingsMutation,
+}: {
+  settingsForm: { bufferAccessToken: string; bufferOrganizationId: string; bufferChannelId: string };
+  setSettingsForm: (form: any) => void;
+  saveSettingsMutation: any;
+}) {
+  const { toast } = useToast();
+  const qc = useQueryClient();
+
+  const hasToken = !!settingsForm.bufferAccessToken.trim();
+
+  const { data: orgs = [], isLoading: orgsLoading, refetch: refetchOrgs } = useQuery<{ id: string; name: string; ownerEmail: string }[]>({
+    queryKey: ["/api/buffer/organizations"],
+    queryFn: async () => {
+      const res = await fetch("/api/buffer/organizations");
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        throw new Error(body.message || "Failed to fetch organizations");
+      }
+      return res.json();
+    },
+    enabled: false,
+  });
+
+  const { data: channels = [], isLoading: channelsLoading, refetch: refetchChannels } = useQuery<{ id: string; name: string; displayName: string; service: string }[]>({
+    queryKey: ["/api/buffer/channels", settingsForm.bufferOrganizationId],
+    queryFn: async () => {
+      const res = await fetch(`/api/buffer/channels/${settingsForm.bufferOrganizationId}`);
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        throw new Error(body.message || "Failed to fetch channels");
+      }
+      return res.json();
+    },
+    enabled: false,
+  });
+
+  const handleLoadOrgs = async () => {
+    try {
+      await saveSettingsMutation.mutateAsync();
+      await refetchOrgs();
+    } catch (err: any) {
+      toast({ title: "Error", description: err.message, variant: "destructive" });
+    }
+  };
+
+  const handleOrgChange = async (orgId: string) => {
+    setSettingsForm({ ...settingsForm, bufferOrganizationId: orgId, bufferChannelId: "" });
+    setTimeout(async () => {
+      try {
+        const res = await fetch(`/api/buffer/channels/${orgId}`);
+        if (!res.ok) {
+          const body = await res.json().catch(() => ({}));
+          throw new Error(body.message || "Failed to fetch channels");
+        }
+        const data = await res.json();
+        qc.setQueryData(["/api/buffer/channels", orgId], data);
+      } catch (err: any) {
+        toast({ title: "Error", description: err.message, variant: "destructive" });
+      }
+    }, 0);
+  };
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Buffer Integration</CardTitle>
+        <CardDescription>Connect to Buffer to publish drafts directly. Provide your Buffer access token, then select an organization and channel.</CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <div className="space-y-2">
+          <Label>Buffer Access Token</Label>
+          <Input
+            data-testid="input-buffer-token"
+            type="password"
+            placeholder="Your Buffer access token..."
+            value={settingsForm.bufferAccessToken}
+            onChange={(e) => setSettingsForm({ ...settingsForm, bufferAccessToken: e.target.value })}
+          />
+        </div>
+
+        <div className="flex gap-2">
+          <Button
+            data-testid="button-save-settings"
+            onClick={() => saveSettingsMutation.mutate()}
+            disabled={saveSettingsMutation.isPending}
+          >
+            {saveSettingsMutation.isPending ? <Loader2 className="size-4 mr-2 animate-spin" /> : <Save className="size-4 mr-2" />}
+            Save Token
+          </Button>
+          {hasToken && (
+            <Button
+              data-testid="button-load-orgs"
+              variant="outline"
+              onClick={handleLoadOrgs}
+              disabled={orgsLoading || saveSettingsMutation.isPending}
+            >
+              {orgsLoading ? <Loader2 className="size-4 mr-2 animate-spin" /> : null}
+              Load Organizations
+            </Button>
+          )}
+        </div>
+
+        {orgs.length > 0 && (
+          <div className="space-y-2">
+            <Label>Organization</Label>
+            <select
+              data-testid="select-buffer-org"
+              className="w-full h-10 rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              value={settingsForm.bufferOrganizationId}
+              onChange={(e) => handleOrgChange(e.target.value)}
+            >
+              <option value="">Select an organization...</option>
+              {orgs.map((org) => (
+                <option key={org.id} value={org.id}>
+                  {org.name} ({org.ownerEmail})
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+
+        {channels.length > 0 && settingsForm.bufferOrganizationId && (
+          <div className="space-y-2">
+            <Label>Channel</Label>
+            <select
+              data-testid="select-buffer-channel"
+              className="w-full h-10 rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              value={settingsForm.bufferChannelId}
+              onChange={(e) => setSettingsForm({ ...settingsForm, bufferChannelId: e.target.value })}
+            >
+              <option value="">Select a channel...</option>
+              {channels.map((ch) => (
+                <option key={ch.id} value={ch.id}>
+                  {ch.displayName || ch.name} ({ch.service})
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+
+        {settingsForm.bufferChannelId && (
+          <Button
+            data-testid="button-save-buffer-config"
+            onClick={() => saveSettingsMutation.mutate()}
+            disabled={saveSettingsMutation.isPending}
+          >
+            {saveSettingsMutation.isPending ? <Loader2 className="size-4 mr-2 animate-spin" /> : <CheckCircle2 className="size-4 mr-2" />}
+            Save Buffer Configuration
+          </Button>
+        )}
+
+        {channelsLoading && (
+          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+            <Loader2 className="size-4 animate-spin" />
+            Loading channels...
+          </div>
+        )}
+      </CardContent>
+    </Card>
   );
 }

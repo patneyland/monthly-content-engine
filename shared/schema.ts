@@ -58,6 +58,8 @@ export const postDrafts = pgTable("post_drafts", {
 export const integrationSettings = pgTable("integration_settings", {
   id: integer("id").primaryKey().default(1),
   bufferAccessToken: text("buffer_access_token").default(""),
+  bufferOrganizationId: text("buffer_organization_id").default(""),
+  bufferChannelId: text("buffer_channel_id").default(""),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
 
@@ -135,6 +137,8 @@ export const insertPostDraftSchema = z.object({
 
 export const insertIntegrationSettingsSchema = z.object({
   bufferAccessToken: z.string().optional().default(""),
+  bufferOrganizationId: z.string().optional().default(""),
+  bufferChannelId: z.string().optional().default(""),
 });
 
 export const insertPromptTemplatesSchema = z.object({

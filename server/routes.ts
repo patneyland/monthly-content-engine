@@ -10,6 +10,7 @@ import {
   insertPromptTemplatesSchema,
 } from "@shared/schema";
 import { extractIdeas, generatePost, regeneratePost, editPost, generateCarouselSlides, testLLMConnection, buildBrandContext } from "./openrouter";
+import { getOrganizations, getChannels, createBufferPost } from "./buffer";
 import { z } from "zod";
 
 function formatCreatedAtMonth(date: Date): string {
@@ -414,6 +415,56 @@ export async function registerRoutes(
     if (!parsed.success) return res.status(400).json({ message: parsed.error.message });
     const settings = await storage.upsertIntegrationSettings(parsed.data);
     res.json(settings);
+  });
+
+  // ── Buffer API ──
+  app.get("/api/buffer/organizations", async (_req, res) => {
+    try {
+      const settings = await storage.getIntegrationSettings();
+      if (!settings.bufferAccessToken) {
+        return res.status(400).json({ message: "Buffer access token not configured. Add it in Settings." });
+      }
+      const orgs = await getOrganizations(settings.bufferAccessToken);
+      res.json(orgs);
+    } catch (err: any) {
+      res.status(500).json({ message: err.message || "Failed to fetch Buffer organizations" });
+    }
+  });
+
+  app.get("/api/buffer/channels/:orgId", async (req, res) => {
+    try {
+      const settings = await storage.getIntegrationSettings();
+      if (!settings.bufferAccessToken) {
+        return res.status(400).json({ message: "Buffer access token not configured. Add it in Settings." });
+      }
+      const channels = await getChannels(settings.bufferAccessToken, req.params.orgId);
+      res.json(channels);
+    } catch (err: any) {
+      res.status(500).json({ message: err.message || "Failed to fetch Buffer channels" });
+    }
+  });
+
+  app.post("/api/buffer/publish/:postId", async (req, res) => {
+    try {
+      const postId = parseInt(req.params.postId);
+      const draft = await storage.getPostDraft(postId);
+      if (!draft) return res.status(404).json({ message: "Post not found" });
+      if (!draft.caption.trim()) return res.status(400).json({ message: "Post has no caption to publish" });
+
+      const settings = await storage.getIntegrationSettings();
+      if (!settings.bufferAccessToken) {
+        return res.status(400).json({ message: "Buffer access token not configured. Add it in Settings." });
+      }
+      if (!settings.bufferChannelId) {
+        return res.status(400).json({ message: "Buffer channel not configured. Select an organization and channel in Settings." });
+      }
+
+      const result = await createBufferPost(settings.bufferAccessToken, settings.bufferChannelId, draft.caption);
+      await storage.updatePostDraft(postId, { status: "SENT" });
+      res.json({ success: true, bufferPostId: result.id });
+    } catch (err: any) {
+      res.status(500).json({ message: err.message || "Failed to publish to Buffer" });
+    }
   });
 
   // ── Test LLM ──

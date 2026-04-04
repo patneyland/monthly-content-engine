@@ -17,7 +17,8 @@ import {
   Pencil,
   Layers,
   Copy,
-  Check
+  Check,
+  Send
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
@@ -30,7 +31,7 @@ import {
 } from "@/components/ui/select";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
-import type { PostDraft, BrandVoice, Idea } from "@shared/schema";
+import type { PostDraft, BrandVoice, Idea, IntegrationSettings } from "@shared/schema";
 import { useState, useEffect } from "react";
 import { useBrand } from "@/lib/brandContext";
 import MonthTabs from "@/components/MonthTabs";
@@ -63,6 +64,12 @@ export default function Posts() {
     },
     enabled: !!activeBrandId,
   });
+
+  const { data: integrationSettings } = useQuery<IntegrationSettings>({
+    queryKey: ["/api/settings"],
+  });
+
+  const bufferConfigured = !!(integrationSettings?.bufferAccessToken && integrationSettings?.bufferChannelId);
 
   const postStyles = (activeBrand?.postStyles as { name: string; description: string }[]) || [];
 
@@ -205,6 +212,22 @@ export default function Posts() {
     },
     onError: (err: Error) => {
       toast({ title: "Error", description: err.message, variant: "destructive" });
+    },
+  });
+
+  const publishMutation = useMutation({
+    mutationFn: async () => {
+      if (!selectedPostId) throw new Error("Please select a post first.");
+      await saveMutation.mutateAsync();
+      const res = await apiRequest("POST", `/api/buffer/publish/${selectedPostId}`);
+      return res.json();
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["/api/posts"] });
+      toast({ title: "Published", description: "Post has been sent to your Buffer queue." });
+    },
+    onError: (err: Error) => {
+      toast({ title: "Publish Error", description: err.message, variant: "destructive" });
     },
   });
 
@@ -475,6 +498,25 @@ export default function Posts() {
                        )}
                        Generate Carousel Text
                      </Button>
+                     {bufferConfigured && (
+                       <>
+                         <Separator className="my-2" />
+                         <Button
+                           data-testid="button-publish-buffer"
+                           variant="default"
+                           className="w-full text-xs h-9"
+                           onClick={() => publishMutation.mutate()}
+                           disabled={publishMutation.isPending || !editState.caption.trim() || selectedPost?.status === 'SENT'}
+                         >
+                           {publishMutation.isPending ? (
+                             <Loader2 className="size-3 mr-2 animate-spin" />
+                           ) : (
+                             <Send className="size-3 mr-2" />
+                           )}
+                           {selectedPost?.status === 'SENT' ? 'Published' : 'Publish to Buffer'}
+                         </Button>
+                       </>
+                     )}
                   </div>
                 </div>
               </div>
