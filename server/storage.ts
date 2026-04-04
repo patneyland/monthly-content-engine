@@ -90,6 +90,7 @@ export class DatabaseStorage implements IStorage {
       overviewText: data.overviewText || "",
       writingStyleText: data.writingStyleText || "",
       strictRulesText: data.strictRulesText || "",
+      bufferChannelId: data.bufferChannelId || "",
     }).returning();
     return row;
   }

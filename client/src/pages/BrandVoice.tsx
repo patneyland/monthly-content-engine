@@ -7,11 +7,11 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Plus, X, Save, Loader2, Eye } from "lucide-react";
+import { Plus, X, Save, Loader2, Eye, Link2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
-import type { BrandVoice as BrandVoiceType } from "@shared/schema";
+import type { BrandVoice as BrandVoiceType, IntegrationSettings } from "@shared/schema";
 import { useBrand } from "@/lib/brandContext";
 
 export default function BrandVoice() {
@@ -313,6 +313,11 @@ export default function BrandVoice() {
 
         </Tabs>
 
+        <BufferChannelCard
+          brandId={activeBrandId}
+          currentChannelId={serverVoice?.bufferChannelId || ""}
+        />
+
         <Dialog open={brandContextOpen} onOpenChange={setBrandContextOpen}>
           <DialogContent className="sm:max-w-2xl">
             <DialogHeader>
@@ -328,5 +333,127 @@ export default function BrandVoice() {
         </Dialog>
       </div>
     </Layout>
+  );
+}
+
+function BufferChannelCard({ brandId, currentChannelId }: { brandId: number | null; currentChannelId: string }) {
+  const { toast } = useToast();
+  const qc = useQueryClient();
+  const [selectedChannelId, setSelectedChannelId] = useState(currentChannelId);
+
+  useEffect(() => {
+    setSelectedChannelId(currentChannelId);
+  }, [currentChannelId]);
+
+  const { data: settings } = useQuery<IntegrationSettings>({
+    queryKey: ["/api/settings"],
+  });
+
+  const hasBuffer = !!(settings?.bufferAccessToken && settings?.bufferOrganizationId);
+
+  const { data: channels = [], isLoading: channelsLoading, refetch: refetchChannels } = useQuery<{ id: string; name: string; displayName: string; service: string }[]>({
+    queryKey: ["/api/buffer/channels", settings?.bufferOrganizationId],
+    queryFn: async () => {
+      const res = await fetch(`/api/buffer/channels/${settings!.bufferOrganizationId}`);
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        throw new Error(body.message || "Failed to fetch channels");
+      }
+      return res.json();
+    },
+    enabled: false,
+  });
+
+  const saveChannelMutation = useMutation({
+    mutationFn: async () => {
+      if (!brandId) throw new Error("No brand selected");
+      const res = await apiRequest("PUT", `/api/brand-voice/${brandId}`, { bufferChannelId: selectedChannelId });
+      return res.json();
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["/api/brand-voice"] });
+      qc.invalidateQueries({ queryKey: ["/api/brands"] });
+      toast({ title: "Channel Saved", description: "Buffer channel linked to this brand." });
+    },
+    onError: (err: Error) => {
+      toast({ title: "Error", description: err.message, variant: "destructive" });
+    },
+  });
+
+  if (!hasBuffer) {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2"><Link2 className="size-5" /> Buffer Channel</CardTitle>
+          <CardDescription>Set up your Buffer access token and organization in Settings first, then come back here to link a channel to this brand.</CardDescription>
+        </CardHeader>
+      </Card>
+    );
+  }
+
+  const selectedChannel = channels.find(ch => ch.id === selectedChannelId);
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2"><Link2 className="size-5" /> Buffer Channel</CardTitle>
+        <CardDescription>Select which Buffer channel (LinkedIn profile) this brand publishes to.</CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        {channels.length === 0 && !channelsLoading && (
+          <Button
+            data-testid="button-load-channels"
+            variant="outline"
+            onClick={() => refetchChannels()}
+          >
+            Load Channels
+          </Button>
+        )}
+
+        {channelsLoading && (
+          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+            <Loader2 className="size-4 animate-spin" />
+            Loading channels...
+          </div>
+        )}
+
+        {channels.length > 0 && (
+          <div className="space-y-2">
+            <Label>Channel</Label>
+            <select
+              data-testid="select-brand-buffer-channel"
+              className="w-full h-10 rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              value={selectedChannelId}
+              onChange={(e) => setSelectedChannelId(e.target.value)}
+            >
+              <option value="">Select a channel...</option>
+              {channels.map((ch) => (
+                <option key={ch.id} value={ch.id}>
+                  {ch.displayName || ch.name} ({ch.service})
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+
+        {selectedChannelId && selectedChannelId !== currentChannelId && (
+          <Button
+            data-testid="button-save-brand-channel"
+            onClick={() => saveChannelMutation.mutate()}
+            disabled={saveChannelMutation.isPending}
+          >
+            {saveChannelMutation.isPending ? <Loader2 className="size-4 mr-2 animate-spin" /> : <Save className="size-4 mr-2" />}
+            Save Channel
+          </Button>
+        )}
+
+        {currentChannelId && selectedChannelId === currentChannelId && (
+          <p className="text-xs text-green-600 flex items-center gap-1">
+            <Link2 className="size-3" />
+            Connected{selectedChannel ? `: ${selectedChannel.displayName || selectedChannel.name}` : ""}
+          </p>
+        )}
+      </CardContent>
+    </Card>
   );
 }

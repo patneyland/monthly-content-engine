@@ -69,7 +69,7 @@ export default function Posts() {
     queryKey: ["/api/settings"],
   });
 
-  const bufferConfigured = !!(integrationSettings?.bufferAccessToken && integrationSettings?.bufferChannelId);
+  const bufferConfigured = !!(integrationSettings?.bufferAccessToken && activeBrand?.bufferChannelId);
 
   const postStyles = (activeBrand?.postStyles as { name: string; description: string }[]) || [];
 

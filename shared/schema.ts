@@ -20,6 +20,7 @@ export const brandVoice = pgTable("brand_voice", {
   overviewText: text("overview_text").notNull().default(""),
   writingStyleText: text("writing_style_text").notNull().default(""),
   strictRulesText: text("strict_rules_text").notNull().default(""),
+  bufferChannelId: text("buffer_channel_id").notNull().default(""),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
 
@@ -107,6 +108,7 @@ export const insertBrandVoiceSchema = z.object({
   overviewText: z.string().optional(),
   writingStyleText: z.string().optional(),
   strictRulesText: z.string().optional(),
+  bufferChannelId: z.string().optional(),
 });
 
 export const insertMonthlyIntakeSchema = z.object({

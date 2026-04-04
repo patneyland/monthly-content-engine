@@ -30,7 +30,6 @@ export default function Settings() {
   const [settingsForm, setSettingsForm] = useState({
     bufferAccessToken: "",
     bufferOrganizationId: "",
-    bufferChannelId: "",
   });
 
   const { data: availableModels = [] } = useQuery<{ id: string; name: string }[]>({
@@ -78,7 +77,6 @@ export default function Settings() {
       setSettingsForm({
         bufferAccessToken: settings.bufferAccessToken || "",
         bufferOrganizationId: settings.bufferOrganizationId || "",
-        bufferChannelId: settings.bufferChannelId || "",
       });
     }
   }, [settings]);
@@ -698,7 +696,7 @@ function BufferIntegrationCard({
   setSettingsForm,
   saveSettingsMutation,
 }: {
-  settingsForm: { bufferAccessToken: string; bufferOrganizationId: string; bufferChannelId: string };
+  settingsForm: { bufferAccessToken: string; bufferOrganizationId: string };
   setSettingsForm: (form: any) => void;
   saveSettingsMutation: any;
 }) {
@@ -720,19 +718,6 @@ function BufferIntegrationCard({
     enabled: false,
   });
 
-  const { data: channels = [], isLoading: channelsLoading, refetch: refetchChannels } = useQuery<{ id: string; name: string; displayName: string; service: string }[]>({
-    queryKey: ["/api/buffer/channels", settingsForm.bufferOrganizationId],
-    queryFn: async () => {
-      const res = await fetch(`/api/buffer/channels/${settingsForm.bufferOrganizationId}`);
-      if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        throw new Error(body.message || "Failed to fetch channels");
-      }
-      return res.json();
-    },
-    enabled: false,
-  });
-
   const handleLoadOrgs = async () => {
     try {
       await saveSettingsMutation.mutateAsync();
@@ -742,28 +727,15 @@ function BufferIntegrationCard({
     }
   };
 
-  const handleOrgChange = async (orgId: string) => {
-    setSettingsForm({ ...settingsForm, bufferOrganizationId: orgId, bufferChannelId: "" });
-    setTimeout(async () => {
-      try {
-        const res = await fetch(`/api/buffer/channels/${orgId}`);
-        if (!res.ok) {
-          const body = await res.json().catch(() => ({}));
-          throw new Error(body.message || "Failed to fetch channels");
-        }
-        const data = await res.json();
-        qc.setQueryData(["/api/buffer/channels", orgId], data);
-      } catch (err: any) {
-        toast({ title: "Error", description: err.message, variant: "destructive" });
-      }
-    }, 0);
+  const handleOrgChange = (orgId: string) => {
+    setSettingsForm({ ...settingsForm, bufferOrganizationId: orgId });
   };
 
   return (
     <Card>
       <CardHeader>
         <CardTitle>Buffer Integration</CardTitle>
-        <CardDescription>Connect to Buffer to publish drafts directly. Provide your Buffer access token, then select an organization and channel.</CardDescription>
+        <CardDescription>Connect to Buffer to publish drafts directly. Provide your Buffer access token and select your organization. Each brand's channel is configured on the Brand Voice page.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="space-y-2">
@@ -818,26 +790,7 @@ function BufferIntegrationCard({
           </div>
         )}
 
-        {channels.length > 0 && settingsForm.bufferOrganizationId && (
-          <div className="space-y-2">
-            <Label>Channel</Label>
-            <select
-              data-testid="select-buffer-channel"
-              className="w-full h-10 rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              value={settingsForm.bufferChannelId}
-              onChange={(e) => setSettingsForm({ ...settingsForm, bufferChannelId: e.target.value })}
-            >
-              <option value="">Select a channel...</option>
-              {channels.map((ch) => (
-                <option key={ch.id} value={ch.id}>
-                  {ch.displayName || ch.name} ({ch.service})
-                </option>
-              ))}
-            </select>
-          </div>
-        )}
-
-        {settingsForm.bufferChannelId && (
+        {settingsForm.bufferOrganizationId && (
           <Button
             data-testid="button-save-buffer-config"
             onClick={() => saveSettingsMutation.mutate()}
@@ -846,13 +799,6 @@ function BufferIntegrationCard({
             {saveSettingsMutation.isPending ? <Loader2 className="size-4 mr-2 animate-spin" /> : <CheckCircle2 className="size-4 mr-2" />}
             Save Buffer Configuration
           </Button>
-        )}
-
-        {channelsLoading && (
-          <div className="flex items-center gap-2 text-sm text-muted-foreground">
-            <Loader2 className="size-4 animate-spin" />
-            Loading channels...
-          </div>
         )}
       </CardContent>
     </Card>

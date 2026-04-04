@@ -455,11 +455,20 @@ export async function registerRoutes(
       if (!settings.bufferAccessToken) {
         return res.status(400).json({ message: "Buffer access token not configured. Add it in Settings." });
       }
-      if (!settings.bufferChannelId) {
-        return res.status(400).json({ message: "Buffer channel not configured. Select an organization and channel in Settings." });
+
+      const idea = await storage.getIdea(draft.ideaId);
+      if (!idea) return res.status(404).json({ message: "Idea not found for this post" });
+      const intake = await storage.getIntake(idea.monthlyIntakeId);
+      if (!intake) return res.status(404).json({ message: "Intake not found for this post" });
+      const bv = await storage.getBrandVoice(intake.brandVoiceId);
+      if (!bv) return res.status(404).json({ message: "Brand not found for this post" });
+
+      const channelId = bv.bufferChannelId || "";
+      if (!channelId) {
+        return res.status(400).json({ message: "No Buffer channel configured for this brand. Set it on the Brand Voice page." });
       }
 
-      const result = await createBufferPost(settings.bufferAccessToken, settings.bufferChannelId, draft.caption);
+      const result = await createBufferPost(settings.bufferAccessToken, channelId, draft.caption);
       await storage.updatePostDraft(postId, { status: "SENT" });
       res.json({ success: true, bufferPostId: result.id });
     } catch (err: any) {
