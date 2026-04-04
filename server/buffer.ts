@@ -97,12 +97,12 @@ export async function createBufferPost(
 
   const data = await bufferGraphQL(
     token,
-    `mutation CreatePost($text: String!, $channelId: String!, $schedulingType: SchedulingType!, $mode: Mode!) {
+    `mutation CreatePost($text: String!, $channelId: ChannelId!) {
       createPost(input: {
         text: $text,
         channelId: $channelId,
-        schedulingType: $schedulingType,
-        mode: $mode
+        schedulingType: automatic,
+        mode: addToQueue
       }) {
         __typename
         ... on PostActionSuccess {
@@ -119,8 +119,6 @@ export async function createBufferPost(
     {
       text,
       channelId,
-      schedulingType: "automatic",
-      mode: "addToQueue",
     }
   );
 
