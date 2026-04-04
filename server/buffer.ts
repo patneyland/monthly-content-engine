@@ -71,7 +71,7 @@ export async function getChannels(token: string, organizationId: string): Promis
 
   const data = await bufferGraphQL(
     token,
-    `query GetChannels($orgId: String!) {
+    `query GetChannels($orgId: OrganizationId!) {
       channels(input: { organizationId: $orgId }) {
         id
         name
