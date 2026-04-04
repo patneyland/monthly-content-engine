@@ -46,7 +46,7 @@ export interface IStorage {
   createPostDraft(data: InsertPostDraft): Promise<PostDraft>;
   getPostDraftsByBrand(brandVoiceId: number): Promise<PostDraft[]>;
   getPostDraft(id: number): Promise<PostDraft | undefined>;
-  updatePostDraft(id: number, data: Partial<InsertPostDraft & { status: string; loomlyPostId: string | null; loomlyUrl: string | null }>): Promise<PostDraft>;
+  updatePostDraft(id: number, data: Partial<InsertPostDraft & { status: string }>): Promise<PostDraft>;
   deletePostDraft(id: number): Promise<void>;
 
   getIntegrationSettings(): Promise<IntegrationSettings>;
@@ -193,7 +193,7 @@ export class DatabaseStorage implements IStorage {
     return row;
   }
 
-  async updatePostDraft(id: number, data: Partial<InsertPostDraft & { status: string; loomlyPostId: string | null; loomlyUrl: string | null }>): Promise<PostDraft> {
+  async updatePostDraft(id: number, data: Partial<InsertPostDraft & { status: string }>): Promise<PostDraft> {
     const [row] = await db
       .update(postDrafts)
       .set({ ...data, updatedAt: new Date() })

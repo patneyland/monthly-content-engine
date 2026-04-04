@@ -5,12 +5,11 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Command, CommandInput, CommandList, CommandEmpty, CommandGroup, CommandItem } from "@/components/ui/command";
 import { useToast } from "@/hooks/use-toast";
-import { Save, CheckCircle2, Loader2, Zap, AlertCircle, Pencil, Eye, Trash2, Lightbulb, PenTool, Download, ChevronLeft, ChevronRight, FileText, Check, ChevronsUpDown } from "lucide-react";
+import { Save, CheckCircle2, Loader2, AlertCircle, Pencil, Eye, Trash2, Lightbulb, PenTool, Download, ChevronLeft, ChevronRight, FileText, Check, ChevronsUpDown } from "lucide-react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useBrand } from "@/lib/brandContext";
@@ -29,10 +28,7 @@ export default function Settings() {
   });
 
   const [settingsForm, setSettingsForm] = useState({
-    mode: "ZAPIER",
-    zapierWebhookUrl: "",
-    loomlyBaseUrl: "",
-    loomlyToken: "",
+    bufferAccessToken: "",
   });
 
   const { data: availableModels = [] } = useQuery<{ id: string; name: string }[]>({
@@ -78,10 +74,7 @@ export default function Settings() {
   useEffect(() => {
     if (settings) {
       setSettingsForm({
-        mode: settings.mode,
-        zapierWebhookUrl: settings.zapierWebhookUrl || "",
-        loomlyBaseUrl: settings.loomlyBaseUrl || "",
-        loomlyToken: settings.loomlyToken || "",
+        bufferAccessToken: settings.bufferAccessToken || "",
       });
     }
   }, [settings]);
@@ -198,20 +191,6 @@ export default function Settings() {
     },
   });
 
-  const testWebhookMutation = useMutation({
-    mutationFn: async () => {
-      await saveSettingsMutation.mutateAsync();
-      const res = await apiRequest("POST", "/api/test-webhook");
-      return res.json();
-    },
-    onSuccess: (data: { success: boolean; message: string }) => {
-      toast({
-        title: data.success ? "Webhook OK" : "Webhook Failed",
-        description: data.message,
-        variant: data.success ? "default" : "destructive",
-      });
-    },
-  });
 
   if (settingsLoading || promptsLoading) {
     return (
@@ -523,89 +502,28 @@ export default function Settings() {
 
         <Card>
           <CardHeader>
-            <CardTitle>Loomly Integration</CardTitle>
-            <CardDescription>Choose how you want to send drafts to Loomly.</CardDescription>
+            <CardTitle>Buffer Integration</CardTitle>
+            <CardDescription>Connect to Buffer to publish drafts directly. Provide your Buffer access token below.</CardDescription>
           </CardHeader>
-          <CardContent className="space-y-6">
-            <RadioGroup value={settingsForm.mode} onValueChange={(val) => setSettingsForm({ ...settingsForm, mode: val })} className="grid grid-cols-2 gap-4">
-              <div>
-                <RadioGroupItem value="ZAPIER" id="zapier" className="peer sr-only" />
-                <Label
-                  htmlFor="zapier"
-                  className="flex flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary"
-                >
-                  <span className="mb-2 text-lg font-semibold">Zapier Webhook</span>
-                  <span className="text-center text-sm text-muted-foreground">Send JSON payload to a Zapier Catch Hook</span>
-                </Label>
-              </div>
-              <div>
-                <RadioGroupItem value="DIRECT" id="direct" className="peer sr-only" />
-                <Label
-                  htmlFor="direct"
-                  className="flex flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary"
-                >
-                  <span className="mb-2 text-lg font-semibold">Direct API</span>
-                  <span className="text-center text-sm text-muted-foreground">Connect directly to Loomly API (Enterprise)</span>
-                </Label>
-              </div>
-            </RadioGroup>
-
-            {settingsForm.mode === "ZAPIER" && (
-              <div className="space-y-2 animate-in fade-in slide-in-from-top-2">
-                <Label>Zapier Webhook URL</Label>
-                <Input
-                  data-testid="input-zapier-webhook"
-                  placeholder="https://hooks.zapier.com/hooks/catch/..."
-                  value={settingsForm.zapierWebhookUrl}
-                  onChange={(e) => setSettingsForm({ ...settingsForm, zapierWebhookUrl: e.target.value })}
-                />
-              </div>
-            )}
-
-            {settingsForm.mode === "DIRECT" && (
-              <div className="space-y-4 animate-in fade-in slide-in-from-top-2">
-                <div className="space-y-2">
-                  <Label>Loomly Base URL</Label>
-                  <Input
-                    data-testid="input-loomly-url"
-                    placeholder="https://api.loomly.com/v1"
-                    value={settingsForm.loomlyBaseUrl}
-                    onChange={(e) => setSettingsForm({ ...settingsForm, loomlyBaseUrl: e.target.value })}
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label>API Token</Label>
-                  <Input
-                    data-testid="input-loomly-token"
-                    type="password"
-                    placeholder="loomly_token_..."
-                    value={settingsForm.loomlyToken}
-                    onChange={(e) => setSettingsForm({ ...settingsForm, loomlyToken: e.target.value })}
-                  />
-                </div>
-              </div>
-            )}
-
-            <div className="flex gap-4 pt-2">
-               <Button
-                 data-testid="button-save-settings"
-                 onClick={() => saveSettingsMutation.mutate()}
-                 disabled={saveSettingsMutation.isPending}
-                 className="flex-1"
-               >
-                 {saveSettingsMutation.isPending ? <Loader2 className="size-4 mr-2 animate-spin" /> : <Save className="size-4 mr-2" />}
-                 Save Configuration
-               </Button>
-               <Button
-                 data-testid="button-test-webhook"
-                 variant="outline"
-                 onClick={() => testWebhookMutation.mutate()}
-                 disabled={testWebhookMutation.isPending}
-               >
-                 {testWebhookMutation.isPending ? <Loader2 className="size-4 mr-2 animate-spin" /> : null}
-                 Test Connection
-               </Button>
+          <CardContent className="space-y-4">
+            <div className="space-y-2">
+              <Label>Buffer Access Token</Label>
+              <Input
+                data-testid="input-buffer-token"
+                type="password"
+                placeholder="Your Buffer access token..."
+                value={settingsForm.bufferAccessToken}
+                onChange={(e) => setSettingsForm({ ...settingsForm, bufferAccessToken: e.target.value })}
+              />
             </div>
+            <Button
+              data-testid="button-save-settings"
+              onClick={() => saveSettingsMutation.mutate()}
+              disabled={saveSettingsMutation.isPending}
+            >
+              {saveSettingsMutation.isPending ? <Loader2 className="size-4 mr-2 animate-spin" /> : <Save className="size-4 mr-2" />}
+              Save Configuration
+            </Button>
           </CardContent>
         </Card>
 

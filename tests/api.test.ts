@@ -287,11 +287,9 @@ describe("Storage: Settings & Prompts", () => {
 
   it("upserts integration settings", async () => {
     const settings = await storage.upsertIntegrationSettings({
-      mode: "ZAPIER",
-      zapierWebhookUrl: "https://example.com/test-webhook",
+      bufferAccessToken: "test-buffer-token",
     });
-    expect(settings.mode).toBe("ZAPIER");
-    expect(settings.zapierWebhookUrl).toBe("https://example.com/test-webhook");
+    expect(settings.bufferAccessToken).toBe("test-buffer-token");
   });
 
   it("gets prompt templates", async () => {

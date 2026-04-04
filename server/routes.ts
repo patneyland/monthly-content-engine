@@ -379,47 +379,6 @@ export async function registerRoutes(
     }
   });
 
-  // ── Send to Social Media Manager (Zapier webhook) ──
-  app.post("/api/posts/:id/send", async (req, res) => {
-    try {
-      const id = parseInt(req.params.id);
-      const draft = await storage.getPostDraft(id);
-      if (!draft) return res.status(404).json({ message: "Post not found" });
-      if (!draft.caption) return res.status(400).json({ message: "Caption cannot be empty" });
-
-      const settings = await storage.getIntegrationSettings();
-      const webhookUrl = settings.zapierWebhookUrl;
-
-      if (!webhookUrl) {
-        return res.status(400).json({ message: "Webhook URL is not configured. Go to Settings to set it up." });
-      }
-
-      const payload = {
-        caption: draft.caption,
-        source: "Monthly Content Engine",
-        ideaTitle: draft.title,
-        style: draft.style,
-      };
-
-      const zapRes = await fetch(webhookUrl, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-
-      if (!zapRes.ok) {
-        const errText = await zapRes.text();
-        return res.status(502).json({ message: `Webhook failed: ${errText}` });
-      }
-
-      const updated = await storage.updatePostDraft(id, { status: "SENT" });
-      return res.json(updated);
-    } catch (err: any) {
-      console.error("Send error:", err);
-      res.status(500).json({ message: err.message || "Failed to send" });
-    }
-  });
-
   // ── Clear Ideas / Drafts ──
   app.delete("/api/ideas/clear", async (req, res) => {
     const brandId = parseInt(req.query.brandId as string);
@@ -639,27 +598,6 @@ Return a JSON object with: "caption" (string), "artworkOptions" (array of 5-10 o
       res.json({ success: true });
     } catch (err: any) {
       res.status(500).json({ message: err.message || "Failed to clear logs" });
-    }
-  });
-
-  // ── Test Webhook ──
-  app.post("/api/test-webhook", async (_req, res) => {
-    try {
-      const settings = await storage.getIntegrationSettings();
-      if (settings.mode === "ZAPIER" && settings.zapierWebhookUrl) {
-        const zapRes = await fetch(settings.zapierWebhookUrl, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ test: true, source: "Monthly Content Engine" }),
-        });
-        if (!zapRes.ok) {
-          return res.json({ success: false, message: `Webhook returned ${zapRes.status}` });
-        }
-        return res.json({ success: true, message: "Webhook test successful." });
-      }
-      return res.json({ success: false, message: "No webhook URL configured." });
-    } catch (err: any) {
-      res.json({ success: false, message: err.message || "Webhook test failed." });
     }
   });
 

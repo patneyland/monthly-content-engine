@@ -5,7 +5,6 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { 
-  Send, 
   RefreshCw, 
   Save, 
   Image as ImageIcon, 
@@ -119,22 +118,6 @@ export default function Posts() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["/api/posts"] });
       toast({ title: "Draft Saved", description: "Your changes have been saved." });
-    },
-    onError: (err: Error) => {
-      toast({ title: "Error", description: err.message, variant: "destructive" });
-    },
-  });
-
-  const sendMutation = useMutation({
-    mutationFn: async () => {
-      if (!selectedPostId) return;
-      await saveMutation.mutateAsync();
-      const res = await apiRequest("POST", `/api/posts/${selectedPostId}/send`);
-      return res.json();
-    },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["/api/posts"] });
-      toast({ title: "Sent", description: "Draft sent to Social Media Manager." });
     },
     onError: (err: Error) => {
       toast({ title: "Error", description: err.message, variant: "destructive" });
@@ -335,10 +318,6 @@ export default function Posts() {
                   <Button data-testid="button-save-post" variant="ghost" size="sm" onClick={() => saveMutation.mutate()} disabled={saveMutation.isPending}>
                     {saveMutation.isPending ? <Loader2 className="size-4 mr-2 animate-spin" /> : <Save className="size-4 mr-2" />}
                     Save
-                  </Button>
-                  <Button data-testid="button-send-to-smm" size="sm" onClick={() => sendMutation.mutate()} disabled={selectedPost.status === 'SENT' || sendMutation.isPending}>
-                    {sendMutation.isPending ? <Loader2 className="size-4 mr-2 animate-spin" /> : <Send className="size-4 mr-2" />}
-                    Send to Social Media Manager
                   </Button>
                 </div>
               </div>

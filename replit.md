@@ -1,7 +1,7 @@
 # Monthly Content Engine
 
 ## Overview
-A full-stack application that processes monthly call transcripts into LinkedIn posts. It extracts ideas from transcripts using AI (via OpenRouter), generates post drafts, manages brand voice guidelines with detailed post style definitions, and integrates with Loomly for publishing. Supports multiple brands/clients with a brand selector in the sidebar.
+A full-stack application that processes monthly call transcripts into LinkedIn posts. It extracts ideas from transcripts using AI (via OpenRouter), generates post drafts, manages brand voice guidelines with detailed post style definitions, and integrates with Buffer for publishing. Supports multiple brands/clients with a brand selector in the sidebar.
 
 ## Recent Changes
 - 2026-03-30: Artwork text overhaul — replaced single artworkHeading + designerNotes with `artworkOptions` (array of 5-10 {heading, subtitle} objects) displayed as tiles below the caption. Added carousel text generator (`carouselSlides` field + `/api/posts/:id/carousel` endpoint) for multi-slide artwork text. Removed designerNotes entirely. Artwork data is no longer sent to Buffer/webhook — only the caption is pushed.
@@ -38,7 +38,7 @@ A full-stack application that processes monthly call transcripts into LinkedIn p
 - **Frontend**: React + Vite + TanStack Query + shadcn/ui + wouter routing
 - **Backend**: Express.js with PostgreSQL via Drizzle ORM
 - **AI**: OpenRouter API (openai/gpt-4o-mini model)
-- **Database tables**: brand_voice (multi-record with name), monthly_intake (has brandVoiceId FK), ideas, post_drafts, integration_settings, prompt_templates, llm_request_logs
+- **Database tables**: brand_voice (multi-record with name), monthly_intake (has brandVoiceId FK), ideas, post_drafts, integration_settings (Buffer token), prompt_templates, llm_request_logs
 
 ### Key Files
 - `shared/schema.ts` - Drizzle schema + Zod validation + types
@@ -76,8 +76,6 @@ A full-stack application that processes monthly call transcripts into LinkedIn p
 - PATCH `/api/posts/:id` - Update post
 - POST `/api/generate-posts` - LLM-powered post generation (requires brandVoiceId)
 - POST `/api/posts/:id/regenerate` - Regenerate a draft (accepts brandVoiceId)
-- POST `/api/posts/:id/send-to-loomly` - Send to Loomly via Zapier or direct API
-- GET/PUT `/api/settings` - Integration settings
+- GET/PUT `/api/settings` - Integration settings (Buffer access token)
 - GET/PUT `/api/prompts` - Prompt templates
 - POST `/api/test-llm` - Test OpenRouter connection
-- POST `/api/test-webhook` - Test Zapier webhook

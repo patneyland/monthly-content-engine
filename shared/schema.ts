@@ -52,17 +52,12 @@ export const postDrafts = pgTable("post_drafts", {
   instructions: text("instructions").notNull().default(""),
   artworkOptions: jsonb("artwork_options").notNull().default(sql`'[]'::jsonb`).$type<{ heading: string; subtitle: string }[]>(),
   carouselSlides: jsonb("carousel_slides").notNull().default(sql`'[]'::jsonb`).$type<{ heading: string; body: string }[]>(),
-  loomlyPostId: text("loomly_post_id"),
-  loomlyUrl: text("loomly_url"),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
 
 export const integrationSettings = pgTable("integration_settings", {
   id: integer("id").primaryKey().default(1),
-  mode: text("mode").notNull().default("ZAPIER"),
-  zapierWebhookUrl: text("zapier_webhook_url").default(""),
-  loomlyBaseUrl: text("loomly_base_url").default(""),
-  loomlyToken: text("loomly_token").default(""),
+  bufferAccessToken: text("buffer_access_token").default(""),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
 
@@ -139,10 +134,7 @@ export const insertPostDraftSchema = z.object({
 });
 
 export const insertIntegrationSettingsSchema = z.object({
-  mode: z.string().optional().default("ZAPIER"),
-  zapierWebhookUrl: z.string().optional().default(""),
-  loomlyBaseUrl: z.string().optional().default(""),
-  loomlyToken: z.string().optional().default(""),
+  bufferAccessToken: z.string().optional().default(""),
 });
 
 export const insertPromptTemplatesSchema = z.object({
