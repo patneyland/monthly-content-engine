@@ -79,3 +79,65 @@ A full-stack application that processes monthly call transcripts into LinkedIn p
 - GET/PUT `/api/settings` - Integration settings (Buffer access token)
 - GET/PUT `/api/prompts` - Prompt templates
 - POST `/api/test-llm` - Test OpenRouter connection
+
+### Buffer API Reference
+Buffer uses a **GraphQL API** at `https://api.buffer.com`. All requests are POST with `Content-Type: application/json` and `Authorization: Bearer <BUFFER_ACCESS_TOKEN>`.
+
+#### Get Organizations
+Fetch all organizations belonging to the authenticated account.
+```graphql
+query GetOrganizations {
+  account {
+    organizations {
+      id
+      name
+      ownerEmail
+    }
+  }
+}
+```
+
+#### Get Channels
+Fetch all channels for a given organization. Requires `organizationId`.
+```graphql
+query GetChannels {
+  channels(input: {
+    organizationId: "some_organization_id"
+  }) {
+    id
+    name
+    displayName
+    service
+    avatar
+    isQueuePaused
+  }
+}
+```
+
+#### Create Post
+Create a text post on a channel. Required fields: `channelId`, `schedulingType` (automatic | notification), `mode` (addToQueue | shareNow | shareNext), `text`.
+```graphql
+mutation CreatePost {
+  createPost(input: {
+    text: "Hello there, this is another one!",
+    channelId: "some_channel_id",
+    schedulingType: automatic,
+    mode: addToQueue
+  }) {
+    ... on PostActionSuccess {
+      post {
+        id
+        text
+        assets {
+          id
+          mimeType
+        }
+      }
+    }
+    ... on MutationError {
+      message
+    }
+  }
+}
+```
+Response union: `PostActionSuccess` (contains the created post) or `MutationError` (contains error message).
