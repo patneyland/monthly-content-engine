@@ -69,8 +69,6 @@ export default function Posts() {
     queryKey: ["/api/settings"],
   });
 
-  const bufferConfigured = !!(integrationSettings?.bufferAccessToken && activeBrand?.bufferChannelId);
-
   const postStyles = (activeBrand?.postStyles as { name: string; description: string }[]) || [];
 
   const [activeMonth, setActiveMonth] = useState<string>("");
@@ -498,25 +496,31 @@ export default function Posts() {
                        )}
                        Generate Carousel Text
                      </Button>
-                     {bufferConfigured && (
-                       <>
-                         <Separator className="my-2" />
-                         <Button
-                           data-testid="button-publish-buffer"
-                           variant="default"
-                           className="w-full text-xs h-9"
-                           onClick={() => publishMutation.mutate()}
-                           disabled={publishMutation.isPending || !editState.caption.trim() || selectedPost?.status === 'SENT'}
-                         >
-                           {publishMutation.isPending ? (
-                             <Loader2 className="size-3 mr-2 animate-spin" />
-                           ) : (
-                             <Send className="size-3 mr-2" />
-                           )}
-                           {selectedPost?.status === 'SENT' ? 'Published' : 'Publish to Buffer'}
-                         </Button>
-                       </>
-                     )}
+                     <Separator className="my-2" />
+                     <Button
+                       data-testid="button-publish-buffer"
+                       variant="default"
+                       className="w-full text-xs h-9"
+                       onClick={() => {
+                         if (!integrationSettings?.bufferAccessToken) {
+                           toast({ title: "Buffer Not Connected", description: "Add your Buffer access token in Settings first.", variant: "destructive" });
+                           return;
+                         }
+                         if (!activeBrand?.bufferChannelId) {
+                           toast({ title: "No Channel Selected", description: "Select a Buffer channel for this brand on the Brand Voice page.", variant: "destructive" });
+                           return;
+                         }
+                         publishMutation.mutate();
+                       }}
+                       disabled={publishMutation.isPending || !editState.caption.trim() || selectedPost?.status === 'SENT'}
+                     >
+                       {publishMutation.isPending ? (
+                         <Loader2 className="size-3 mr-2 animate-spin" />
+                       ) : (
+                         <Send className="size-3 mr-2" />
+                       )}
+                       {selectedPost?.status === 'SENT' ? 'Published' : 'Push to Buffer'}
+                     </Button>
                   </div>
                 </div>
               </div>
