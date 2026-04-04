@@ -9,7 +9,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Command, CommandInput, CommandList, CommandEmpty, CommandGroup, CommandItem } from "@/components/ui/command";
 import { useToast } from "@/hooks/use-toast";
-import { Save, CheckCircle2, Loader2, AlertCircle, Pencil, Eye, Trash2, Lightbulb, PenTool, Download, ChevronLeft, ChevronRight, FileText, Check, ChevronsUpDown } from "lucide-react";
+import { Save, CheckCircle2, Loader2, AlertCircle, Pencil, Eye, Trash2, Lightbulb, PenTool, Download, ChevronLeft, ChevronRight, FileText, Check, ChevronsUpDown, Zap } from "lucide-react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useBrand } from "@/lib/brandContext";
