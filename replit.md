@@ -4,7 +4,7 @@
 A full-stack application that processes monthly call transcripts into LinkedIn posts. It extracts ideas from transcripts using AI (via OpenRouter), generates post drafts, manages brand voice guidelines with detailed post style definitions, and integrates with Buffer for publishing. Supports multiple brands/clients with a brand selector in the sidebar.
 
 ## Recent Changes
-- 2026-04-05: Buffer tags & assignee support — when publishing to Buffer, a dialog now opens letting users select tags (checkboxes) and assign a team member (dropdown) before sending. New backend functions in `buffer.ts`: `getTags` (fetches org tags), `getMembers` (fetches org members via connection pattern). `createBufferPost` now accepts optional `tagIds` (type `[TagId!]`) and `assignedToId` (type `UserId`). New API routes: GET `/api/buffer/tags`, GET `/api/buffer/members`. Publish route POST `/api/buffer/publish/:postId` now accepts `tagIds` and `assignedToId` in the request body.
+- 2026-04-05: Buffer tag support — when publishing to Buffer, a dialog opens letting users select tags (checkboxes) before sending. Tags are discovered from existing posts in the Buffer organization (no top-level tags query in Buffer API). `createBufferPost` accepts optional `tagIds` (type `[TagId!]`). Assignee/member support removed — Buffer API has no `assignedToId` on `CreatePostInput` and `MemberConnection` only exposes `totalCount`. API routes: GET `/api/buffer/tags`, POST `/api/buffer/publish/:postId` (accepts `tagIds` in body).
 - 2026-04-04: Per-brand Buffer channel — moved `bufferChannelId` from global `integration_settings` to `brand_voice` table so each brand publishes to its own Buffer channel. Settings page keeps token + organization (global account). Brand Voice page has a new "Buffer Channel" card to pick the LinkedIn profile for that brand. Publish route derives brand server-side from post ownership chain (post→idea→intake→brand) for safety. Posts page checks `activeBrand.bufferChannelId` for the publish button.
 - 2026-04-04: Buffer publishing integration — added `server/buffer.ts` with GraphQL client for Buffer API (getOrganizations, getChannels, createBufferPost). New API routes: GET `/api/buffer/organizations`, GET `/api/buffer/channels/:orgId`, POST `/api/buffer/publish/:postId`. Settings page now has org/channel selection after entering Buffer token. Posts page shows "Publish to Buffer" button when configured. Published posts are marked as SENT. DB: added `bufferOrganizationId` and `bufferChannelId` columns to `integration_settings`.
 - 2026-03-30: Artwork text overhaul — replaced single artworkHeading + designerNotes with `artworkOptions` (array of 5-10 {heading, subtitle} objects) displayed as tiles below the caption. Added carousel text generator (`carouselSlides` field + `/api/posts/:id/carousel` endpoint) for multi-slide artwork text. Removed designerNotes entirely. Artwork data is no longer sent to Buffer/webhook — only the caption is pushed.
@@ -82,9 +82,8 @@ A full-stack application that processes monthly call transcripts into LinkedIn p
 - GET/PUT `/api/settings` - Integration settings (Buffer access token)
 - GET `/api/buffer/organizations` - List Buffer organizations
 - GET `/api/buffer/channels/:orgId` - List channels for org
-- GET `/api/buffer/tags` - List tags for configured org
-- GET `/api/buffer/members` - List team members for configured org
-- POST `/api/buffer/publish/:postId` - Publish post to Buffer (accepts optional `tagIds`, `assignedToId` in body)
+- GET `/api/buffer/tags` - List tags discovered from existing posts in configured org
+- POST `/api/buffer/publish/:postId` - Publish post to Buffer (accepts optional `tagIds` in body)
 - GET/PUT `/api/prompts` - Prompt templates
 - POST `/api/test-llm` - Test OpenRouter connection
 

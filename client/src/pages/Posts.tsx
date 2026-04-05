@@ -21,8 +21,7 @@ import {
   Copy,
   Check,
   Send,
-  Tag,
-  User
+  Tag
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
@@ -99,25 +98,13 @@ export default function Posts() {
   const [copiedIndex, setCopiedIndex] = useState<number | null>(null);
   const [publishDialogOpen, setPublishDialogOpen] = useState(false);
   const [selectedTagIds, setSelectedTagIds] = useState<string[]>([]);
-  const [selectedAssigneeId, setSelectedAssigneeId] = useState<string>("");
 
   type BufferTag = { id: string; name: string; color: string };
-  type BufferMember = { id: string; email: string; avatar: string };
 
-  const { data: bufferTags = [] } = useQuery<BufferTag[]>({
+  const { data: bufferTags = [], isLoading: tagsLoading } = useQuery<BufferTag[]>({
     queryKey: ["/api/buffer/tags"],
     queryFn: async () => {
       const res = await fetch("/api/buffer/tags");
-      if (!res.ok) return [];
-      return res.json();
-    },
-    enabled: publishDialogOpen && !!integrationSettings?.bufferAccessToken,
-  });
-
-  const { data: bufferMembers = [] } = useQuery<BufferMember[]>({
-    queryKey: ["/api/buffer/members"],
-    queryFn: async () => {
-      const res = await fetch("/api/buffer/members");
       if (!res.ok) return [];
       return res.json();
     },
@@ -247,9 +234,8 @@ export default function Posts() {
     mutationFn: async () => {
       if (!selectedPostId) throw new Error("Please select a post first.");
       await saveMutation.mutateAsync();
-      const body: { tagIds?: string[]; assignedToId?: string } = {};
+      const body: { tagIds?: string[] } = {};
       if (selectedTagIds.length > 0) body.tagIds = selectedTagIds;
-      if (selectedAssigneeId && selectedAssigneeId !== "none") body.assignedToId = selectedAssigneeId;
       const res = await apiRequest("POST", `/api/buffer/publish/${selectedPostId}`, body);
       return res.json();
     },
@@ -257,7 +243,6 @@ export default function Posts() {
       qc.invalidateQueries({ queryKey: ["/api/posts"] });
       setPublishDialogOpen(false);
       setSelectedTagIds([]);
-      setSelectedAssigneeId("");
       toast({ title: "Sent to Buffer", description: "Post has been saved as a draft in Buffer." });
     },
     onError: (err: Error) => {
@@ -547,7 +532,6 @@ export default function Posts() {
                            return;
                          }
                          setSelectedTagIds([]);
-                         setSelectedAssigneeId("");
                          setPublishDialogOpen(true);
                        }}
                        disabled={publishMutation.isPending || !editState.caption.trim() || selectedPost?.status === 'SENT'}
@@ -585,7 +569,12 @@ export default function Posts() {
                 <Tag className="size-3.5" />
                 Tags
               </label>
-              {bufferTags.length > 0 ? (
+              {tagsLoading ? (
+                <div className="flex items-center gap-2 py-2">
+                  <Loader2 className="size-4 animate-spin text-muted-foreground" />
+                  <span className="text-xs text-muted-foreground">Loading tags...</span>
+                </div>
+              ) : bufferTags.length > 0 ? (
                 <div className="space-y-2 max-h-40 overflow-y-auto">
                   {bufferTags.map((tag) => (
                     <label
@@ -616,33 +605,7 @@ export default function Posts() {
                   ))}
                 </div>
               ) : (
-                <p className="text-xs text-muted-foreground">No tags available in your Buffer organization.</p>
-              )}
-            </div>
-
-            <Separator />
-
-            <div className="space-y-3">
-              <label className="text-sm font-medium flex items-center gap-2">
-                <User className="size-3.5" />
-                Assign To
-              </label>
-              {bufferMembers.length > 0 ? (
-                <Select value={selectedAssigneeId} onValueChange={setSelectedAssigneeId}>
-                  <SelectTrigger data-testid="select-assignee" className="w-full">
-                    <SelectValue placeholder="No one (optional)" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="none">No one</SelectItem>
-                    {bufferMembers.map((member) => (
-                      <SelectItem key={member.id} value={member.id}>
-                        {member.email}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              ) : (
-                <p className="text-xs text-muted-foreground">No team members found in your Buffer organization.</p>
+                <p className="text-xs text-muted-foreground">No tags found. Tags are discovered from your existing Buffer posts.</p>
               )}
             </div>
 

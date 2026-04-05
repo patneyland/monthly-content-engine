@@ -21,12 +21,6 @@ interface BufferTag {
   color: string;
 }
 
-interface BufferMember {
-  id: string;
-  email: string;
-  avatar: string;
-}
-
 interface BufferPostResult {
   id: string;
   text: string;
@@ -105,56 +99,40 @@ export async function getTags(token: string, organizationId: string): Promise<Bu
 
   const data = await bufferGraphQL(
     token,
-    `query GetTags($orgId: OrganizationId!) {
-      tags(input: { organizationId: $orgId }) {
-        id
-        name
-        color
-      }
-    }`,
-    { orgId: organizationId }
-  );
-  return data?.tags || [];
-}
-
-export async function getMembers(token: string, organizationId: string): Promise<BufferMember[]> {
-  if (!/^[a-zA-Z0-9_-]+$/.test(organizationId)) {
-    throw new Error("Invalid organization ID format");
-  }
-
-  const data = await bufferGraphQL(
-    token,
-    `query GetMembers {
-      account {
-        organizations {
-          id
-          members {
-            totalCount
-            edges {
-              node {
-                id
-                email
-                avatar
-              }
+    `query GetPostsForTags($orgId: OrganizationId!) {
+      posts(input: { organizationId: $orgId }, first: 100) {
+        edges {
+          node {
+            tags {
+              id
+              name
+              color
             }
           }
         }
       }
-    }`
+    }`,
+    { orgId: organizationId }
   );
-  const orgs = data?.account?.organizations || [];
-  const org = orgs.find((o: any) => o.id === organizationId);
-  if (!org) return [];
-  if (org.members?.edges) return org.members.edges.map((e: any) => e.node);
-  if (Array.isArray(org.members)) return org.members;
-  return [];
+
+  const edges = data?.posts?.edges || [];
+  const tagMap = new Map<string, BufferTag>();
+  for (const edge of edges) {
+    const tags = edge?.node?.tags || [];
+    for (const tag of tags) {
+      if (tag.id && !tagMap.has(tag.id)) {
+        tagMap.set(tag.id, { id: tag.id, name: tag.name, color: tag.color || "" });
+      }
+    }
+  }
+  return Array.from(tagMap.values()).sort((a, b) => a.name.localeCompare(b.name));
 }
 
 export async function createBufferPost(
   token: string,
   channelId: string,
   text: string,
-  options?: { tagIds?: string[]; assignedToId?: string }
+  options?: { tagIds?: string[] }
 ): Promise<BufferPostResult> {
   if (!/^[a-zA-Z0-9_-]+$/.test(channelId)) {
     throw new Error("Invalid channel ID format");
@@ -164,24 +142,19 @@ export async function createBufferPost(
   if (options?.tagIds && options.tagIds.length > 0) {
     variables.tagIds = options.tagIds;
   }
-  if (options?.assignedToId) {
-    variables.assignedToId = options.assignedToId;
-  }
 
   const tagIdsParam = options?.tagIds?.length ? ", $tagIds: [TagId!]" : "";
-  const assignedToIdParam = options?.assignedToId ? ", $assignedToId: UserId" : "";
   const tagIdsInput = options?.tagIds?.length ? ", tagIds: $tagIds" : "";
-  const assignedToIdInput = options?.assignedToId ? ", assignedToId: $assignedToId" : "";
 
   const data = await bufferGraphQL(
     token,
-    `mutation CreatePost($text: String!, $channelId: ChannelId!${tagIdsParam}${assignedToIdParam}) {
+    `mutation CreatePost($text: String!, $channelId: ChannelId!${tagIdsParam}) {
       createPost(input: {
         text: $text,
         channelId: $channelId,
         schedulingType: notification,
         mode: addToQueue,
-        saveToDraft: true${tagIdsInput}${assignedToIdInput}
+        saveToDraft: true${tagIdsInput}
       }) {
         __typename
         ... on PostActionSuccess {
