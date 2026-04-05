@@ -222,7 +222,7 @@ export default function Posts() {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["/api/posts"] });
-      toast({ title: "Published", description: "Post has been sent to your Buffer queue." });
+      toast({ title: "Sent to Buffer", description: "Post has been saved as a draft in Buffer." });
     },
     onError: (err: Error) => {
       toast({ title: "Publish Error", description: err.message, variant: "destructive" });
@@ -519,7 +519,7 @@ export default function Posts() {
                        ) : (
                          <Send className="size-3 mr-2" />
                        )}
-                       {selectedPost?.status === 'SENT' ? 'Published' : 'Push to Buffer'}
+                       {selectedPost?.status === 'SENT' ? 'Sent to Buffer' : 'Send to Buffer Drafts'}
                      </Button>
                   </div>
                 </div>

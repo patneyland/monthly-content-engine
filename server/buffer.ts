@@ -101,8 +101,8 @@ export async function createBufferPost(
       createPost(input: {
         text: $text,
         channelId: $channelId,
-        schedulingType: automatic,
-        mode: addToQueue
+        schedulingType: none,
+        mode: draft
       }) {
         __typename
         ... on PostActionSuccess {
