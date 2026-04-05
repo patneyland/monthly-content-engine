@@ -10,7 +10,7 @@ import {
   insertPromptTemplatesSchema,
 } from "@shared/schema";
 import { extractIdeas, generatePost, regeneratePost, editPost, generateCarouselSlides, testLLMConnection, buildBrandContext } from "./openrouter";
-import { getOrganizations, getChannels, createBufferPost } from "./buffer";
+import { getOrganizations, getChannels, getTags, getMembers, createBufferPost } from "./buffer";
 import { z } from "zod";
 
 function formatCreatedAtMonth(date: Date): string {
@@ -444,9 +444,42 @@ export async function registerRoutes(
     }
   });
 
+  app.get("/api/buffer/tags", async (_req, res) => {
+    try {
+      const settings = await storage.getIntegrationSettings();
+      if (!settings.bufferAccessToken) {
+        return res.status(400).json({ message: "Buffer access token not configured. Add it in Settings." });
+      }
+      if (!settings.bufferOrganizationId) {
+        return res.status(400).json({ message: "Buffer organization not configured. Set it in Settings." });
+      }
+      const tags = await getTags(settings.bufferAccessToken, settings.bufferOrganizationId);
+      res.json(tags);
+    } catch (err: any) {
+      res.status(500).json({ message: err.message || "Failed to fetch Buffer tags" });
+    }
+  });
+
+  app.get("/api/buffer/members", async (_req, res) => {
+    try {
+      const settings = await storage.getIntegrationSettings();
+      if (!settings.bufferAccessToken) {
+        return res.status(400).json({ message: "Buffer access token not configured. Add it in Settings." });
+      }
+      if (!settings.bufferOrganizationId) {
+        return res.status(400).json({ message: "Buffer organization not configured. Set it in Settings." });
+      }
+      const members = await getMembers(settings.bufferAccessToken, settings.bufferOrganizationId);
+      res.json(members);
+    } catch (err: any) {
+      res.status(500).json({ message: err.message || "Failed to fetch Buffer members" });
+    }
+  });
+
   app.post("/api/buffer/publish/:postId", async (req, res) => {
     try {
       const postId = parseInt(req.params.postId);
+      const { tagIds, assignedToId } = req.body || {};
       const draft = await storage.getPostDraft(postId);
       if (!draft) return res.status(404).json({ message: "Post not found" });
       if (!draft.caption.trim()) return res.status(400).json({ message: "Post has no caption to publish" });
@@ -468,7 +501,15 @@ export async function registerRoutes(
         return res.status(400).json({ message: "No Buffer channel configured for this brand. Set it on the Brand Voice page." });
       }
 
-      const result = await createBufferPost(settings.bufferAccessToken, channelId, draft.caption);
+      const options: { tagIds?: string[]; assignedToId?: string } = {};
+      if (Array.isArray(tagIds) && tagIds.length > 0) {
+        options.tagIds = tagIds;
+      }
+      if (assignedToId && typeof assignedToId === "string") {
+        options.assignedToId = assignedToId;
+      }
+
+      const result = await createBufferPost(settings.bufferAccessToken, channelId, draft.caption, options);
       await storage.updatePostDraft(postId, { status: "SENT" });
       res.json({ success: true, bufferPostId: result.id });
     } catch (err: any) {

@@ -4,6 +4,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Checkbox } from "@/components/ui/checkbox";
 import { 
   RefreshCw, 
   Save, 
@@ -18,7 +20,9 @@ import {
   Layers,
   Copy,
   Check,
-  Send
+  Send,
+  Tag,
+  User
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
@@ -93,6 +97,32 @@ export default function Posts() {
     style: string;
   }>({ caption: "", instructions: "", style: "" });
   const [copiedIndex, setCopiedIndex] = useState<number | null>(null);
+  const [publishDialogOpen, setPublishDialogOpen] = useState(false);
+  const [selectedTagIds, setSelectedTagIds] = useState<string[]>([]);
+  const [selectedAssigneeId, setSelectedAssigneeId] = useState<string>("");
+
+  type BufferTag = { id: string; name: string; color: string };
+  type BufferMember = { id: string; email: string; avatar: string };
+
+  const { data: bufferTags = [] } = useQuery<BufferTag[]>({
+    queryKey: ["/api/buffer/tags"],
+    queryFn: async () => {
+      const res = await fetch("/api/buffer/tags");
+      if (!res.ok) return [];
+      return res.json();
+    },
+    enabled: publishDialogOpen && !!integrationSettings?.bufferAccessToken,
+  });
+
+  const { data: bufferMembers = [] } = useQuery<BufferMember[]>({
+    queryKey: ["/api/buffer/members"],
+    queryFn: async () => {
+      const res = await fetch("/api/buffer/members");
+      if (!res.ok) return [];
+      return res.json();
+    },
+    enabled: publishDialogOpen && !!integrationSettings?.bufferAccessToken,
+  });
 
   const selectedPost = posts.find(p => p.id === selectedPostId);
 
@@ -217,11 +247,17 @@ export default function Posts() {
     mutationFn: async () => {
       if (!selectedPostId) throw new Error("Please select a post first.");
       await saveMutation.mutateAsync();
-      const res = await apiRequest("POST", `/api/buffer/publish/${selectedPostId}`);
+      const body: { tagIds?: string[]; assignedToId?: string } = {};
+      if (selectedTagIds.length > 0) body.tagIds = selectedTagIds;
+      if (selectedAssigneeId && selectedAssigneeId !== "none") body.assignedToId = selectedAssigneeId;
+      const res = await apiRequest("POST", `/api/buffer/publish/${selectedPostId}`, body);
       return res.json();
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["/api/posts"] });
+      setPublishDialogOpen(false);
+      setSelectedTagIds([]);
+      setSelectedAssigneeId("");
       toast({ title: "Sent to Buffer", description: "Post has been saved as a draft in Buffer." });
     },
     onError: (err: Error) => {
@@ -510,7 +546,9 @@ export default function Posts() {
                            toast({ title: "No Channel Selected", description: "Select a Buffer channel for this brand on the Brand Voice page.", variant: "destructive" });
                            return;
                          }
-                         publishMutation.mutate();
+                         setSelectedTagIds([]);
+                         setSelectedAssigneeId("");
+                         setPublishDialogOpen(true);
                        }}
                        disabled={publishMutation.isPending || !editState.caption.trim() || selectedPost?.status === 'SENT'}
                      >
@@ -532,6 +570,108 @@ export default function Posts() {
           )}
         </div>
       </div>
+
+      <Dialog open={publishDialogOpen} onOpenChange={setPublishDialogOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Send className="size-4" />
+              Send to Buffer
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-6 pt-2">
+            <div className="space-y-3">
+              <label className="text-sm font-medium flex items-center gap-2">
+                <Tag className="size-3.5" />
+                Tags
+              </label>
+              {bufferTags.length > 0 ? (
+                <div className="space-y-2 max-h-40 overflow-y-auto">
+                  {bufferTags.map((tag) => (
+                    <label
+                      key={tag.id}
+                      data-testid={`checkbox-tag-${tag.id}`}
+                      className="flex items-center gap-3 p-2 rounded-md hover:bg-muted/50 cursor-pointer transition-colors"
+                    >
+                      <Checkbox
+                        checked={selectedTagIds.includes(tag.id)}
+                        onCheckedChange={(checked) => {
+                          setSelectedTagIds(prev =>
+                            checked
+                              ? [...prev, tag.id]
+                              : prev.filter(id => id !== tag.id)
+                          );
+                        }}
+                      />
+                      <div className="flex items-center gap-2">
+                        {tag.color && (
+                          <div
+                            className="size-2.5 rounded-full shrink-0"
+                            style={{ backgroundColor: tag.color }}
+                          />
+                        )}
+                        <span className="text-sm">{tag.name}</span>
+                      </div>
+                    </label>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-xs text-muted-foreground">No tags available in your Buffer organization.</p>
+              )}
+            </div>
+
+            <Separator />
+
+            <div className="space-y-3">
+              <label className="text-sm font-medium flex items-center gap-2">
+                <User className="size-3.5" />
+                Assign To
+              </label>
+              {bufferMembers.length > 0 ? (
+                <Select value={selectedAssigneeId} onValueChange={setSelectedAssigneeId}>
+                  <SelectTrigger data-testid="select-assignee" className="w-full">
+                    <SelectValue placeholder="No one (optional)" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">No one</SelectItem>
+                    {bufferMembers.map((member) => (
+                      <SelectItem key={member.id} value={member.id}>
+                        {member.email}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              ) : (
+                <p className="text-xs text-muted-foreground">No team members found in your Buffer organization.</p>
+              )}
+            </div>
+
+            <div className="flex gap-3 pt-2">
+              <Button
+                data-testid="button-cancel-publish"
+                variant="outline"
+                className="flex-1"
+                onClick={() => setPublishDialogOpen(false)}
+              >
+                Cancel
+              </Button>
+              <Button
+                data-testid="button-confirm-publish"
+                className="flex-1"
+                onClick={() => publishMutation.mutate()}
+                disabled={publishMutation.isPending}
+              >
+                {publishMutation.isPending ? (
+                  <Loader2 className="size-4 mr-2 animate-spin" />
+                ) : (
+                  <Send className="size-4 mr-2" />
+                )}
+                Send to Buffer
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </Layout>
   );
 }
